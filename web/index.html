@@ -25,13 +25,15 @@
 
   <header class="masthead">
     <div class="masthead-inner">
-      <div class="masthead-text">
-        <h1>Andaaz</h1>
-        <p class="tagline">Record the family cook at the stove. Keep their voice, and get the recipe with real measurements.</p>
-      </div>
-      <!-- A sikku kolam: one unbroken line around the dots. Drawn by app.js;
-           while recording, the dots move with the cook's voice. -->
-      <svg id="kolam" class="kolam" aria-hidden="true"></svg>
+      <!-- The name is written as a kolam: letters traced through a grid of
+           dots (pulli), like the rice-flour drawings at a Tamil front door.
+           Drawn by app.js; while recording, the dots move with the cook's voice.
+           Screen readers read the hidden text instead of the drawing. -->
+      <h1 class="wordmark">
+        <span class="visually-hidden">Andaaz</span>
+        <svg id="kolam" class="kolam" aria-hidden="true"></svg>
+      </h1>
+      <p class="tagline">Record the family cook at the stove. Keep their voice, and get the recipe with real measurements.</p>
     </div>
   </header>
 

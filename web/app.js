@@ -82,66 +82,64 @@ function relativeDay(iso) {
 // A "sikku" kolam: ONE unbroken line that weaves diagonally between a grid
 // of dots and loops round the dots at the edges. With 5 x 4 dots (5 and 4
 // share no common factor) the line closes on itself after visiting every gap.
+// The name "ANDAAZ" drawn as a kolam: one row of dots (pulli) and the
+// letters traced between them. Each letter is 2 grid units wide and 4 tall,
+// with 1 unit between letters, so a dot sits in every square of the word.
+const KOLAM_LETTERS = {
+  // A: two legs joined by a round top, and a crossbar.
+  A: "M0 4 V1 A1 1 0 0 1 2 1 V4 M0 2 H2",
+  // N: up, diagonal down, up.
+  N: "M0 4 V0 L2 4 V0",
+  // D: a straight back and a rounded front.
+  D: "M0 0 V4 H1 A1 1 0 0 0 2 3 V1 A1 1 0 0 0 1 0 Z",
+  // Z: top, diagonal, bottom.
+  Z: "M0 0 H2 L0 4 H2",
+};
+
 function drawKolam() {
   const svg = $("kolam");
-  const cols = 5, rows = 4, gap = 24;          // dot grid and spacing in px
-  const r = 0.5 / Math.SQRT2;                  // loop radius round an edge dot
-  const pad = 0.8;
-  svg.setAttribute("viewBox", `${-pad * gap} ${-pad * gap} ${(cols - 1 + 2 * pad) * gap} ${(rows - 1 + 2 * pad) * gap}`);
+  const word = "ANDAAZ";
+  const step = 3;                                // letter width 2 + gap 1
+  const width = word.length * step - 1, height = 4;
+  const pad = 0.5;
+  svg.setAttribute("viewBox", `${-pad} ${-pad} ${width + 2 * pad} ${height + 2 * pad}`);
 
-  // Walk the line: start between the first two dots of the top row, moving
-  // diagonally; bounce off the edges. Record every bounce (turn).
-  const turns = [];
-  let x = 0, y = -0.5, dx = 0.5, dy = -0.5;   // arriving at the top edge
-  const startKey = `${x},${y},${dx},${dy}`;
-  do {
-    const inDir = [dx, dy];
-    if (x === -0.5 || x === cols - 0.5) dx = -dx;
-    if (y === -0.5 || y === rows - 0.5) dy = -dy;
-    if (dx !== inDir[0] || dy !== inDir[1]) {
-      // The dot this bounce wraps around is just inside the edge.
-      const dot = x === -0.5 ? [0, y] : x === cols - 0.5 ? [cols - 1, y]
-                : y === -0.5 ? [x, 0] : [x, rows - 1];
-      turns.push({ point: [x, y], dot, inDir, outDir: [dx, dy] });
-    }
-    x += dx; y += dy;
-  } while (`${x},${y},${dx},${dy}` !== startKey && turns.length < 200);
-
-  // Where a line through `point` in direction `dir` passes closest to `dot`.
-  const foot = (point, dir, dot) => {
-    const len = Math.hypot(dir[0], dir[1]), ux = dir[0] / len, uy = dir[1] / len;
-    const t = (dot[0] - point[0]) * ux + (dot[1] - point[1]) * uy;
-    return [point[0] + t * ux, point[1] + t * uy];
-  };
-  const P = ([px, py]) => `${(px * gap).toFixed(2)} ${(py * gap).toFixed(2)}`;
-
-  // Straight diagonals between bounces, a round arc around each edge dot.
-  let d = "";
-  turns.forEach((turn, i) => {
-    const a = foot(turn.point, turn.inDir, turn.dot);
-    const b = foot(turn.point, turn.outDir, turn.dot);
-    const cross = turn.inDir[0] * turn.outDir[1] - turn.inDir[1] * turn.outDir[0];
-    d += (i === 0 ? `M ${P(a)}` : ` L ${P(a)}`) + ` A ${r * gap} ${r * gap} 0 0 ${cross > 0 ? 1 : 0} ${P(b)}`;
-  });
-  d += " Z";
+  // Move each letter's path to its place along the word: every number pair
+  // after M, H, V, L or A is shifted. Simple rule: shift x values only.
+  const placed = [...word].map((letter, i) => shiftPath(KOLAM_LETTERS[letter], i * step)).join(" ");
 
   for (const cls of ["line", "trace"]) {
     const path = document.createElementNS(SVG_NS, "path");
-    path.setAttribute("d", d);
+    path.setAttribute("d", placed);
     path.setAttribute("class", cls);
     path.setAttribute("pathLength", "1");
     svg.append(path);
   }
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < cols; col++) {
+  // A dot in the middle of every grid square, including the gaps between letters.
+  for (let row = 0; row < height; row++) {
+    for (let col = 0; col < width; col++) {
       const dot = document.createElementNS(SVG_NS, "circle");
-      dot.setAttribute("cx", col * gap);
-      dot.setAttribute("cy", row * gap);
-      dot.setAttribute("r", 2.8);
+      dot.setAttribute("cx", col + 0.5);
+      dot.setAttribute("cy", row + 0.5);
+      dot.setAttribute("r", 0.14);
       dot.setAttribute("class", "pulli");
       svg.append(dot);
     }
   }
+}
+
+/** Move a letter path right by dx grid units. */
+function shiftPath(d, dx) {
+  return d.replace(/([MLHVAZ])([^MLHVAZ]*)/g, (_, cmd, args) => {
+    const n = args.trim() ? args.trim().split(/[\s,]+/).map(Number) : [];
+    if (cmd === "H") return `H${n[0] + dx} `;
+    if (cmd === "V" || cmd === "Z") return `${cmd}${n.join(" ")} `;
+    if (cmd === "A") {                           // rx ry rotation large sweep x y
+      n[5] += dx;
+      return `A${n.join(" ")} `;
+    }
+    return `${cmd}${n[0] + dx} ${n[1]} `;        // M and L: one x y pair
+  });
 }
 
 // ---------- recording ----------

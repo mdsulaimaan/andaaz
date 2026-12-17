@@ -137,19 +137,25 @@ button { font: inherit; color: inherit; cursor: pointer; -webkit-user-select: no
 
 :focus-visible { outline: 3px solid var(--color-ring); outline-offset: 3px; border-radius: 8px; }
 
-/* ---------- header: a terracotta panel with the kolam ---------- */
+/* ---------- header: a terracotta panel with the name drawn as a kolam ---------- */
 .masthead { padding: 12px 12px 0; }
 .masthead-inner {
   max-width: 800px; margin: 0 auto; padding: 28px 24px 24px;
-  display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center;
   background: var(--color-primary); color: var(--color-on-primary);
   border-radius: var(--radius-panel); box-shadow: var(--shadow-clay-primary);
 }
-.masthead h1 { font-size: clamp(2.4rem, 9vw, 3.3rem); letter-spacing: -0.02em; }
-.tagline { margin: 4px 0 0; font-size: 1rem; max-width: 432px; color: #FFEDD5; }
+.wordmark { margin: 0; line-height: 0; }
+.tagline { margin: 16px 0 0; font-size: 1rem; max-width: 432px; color: #FFEDD5; }
 
-/* The kolam: the page's one signature. It draws itself once on load. */
-.kolam { width: clamp(104px, 26vw, 160px); height: auto; overflow: visible; }
+/* Text that only screen readers read. */
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* The kolam name: the page's one signature. It draws itself once on load.
+   Sizes inside the drawing are in grid units (1 = the space between two dots). */
+.kolam { width: auto; height: clamp(64px, 19vw, 92px); overflow: visible; }
 .kolam .pulli {
   fill: #FFEDD5;
   transform-box: fill-box; transform-origin: center;
@@ -157,13 +163,13 @@ button { font: inherit; color: inherit; cursor: pointer; -webkit-user-select: no
   transition: transform 90ms linear;
 }
 .kolam .line {
-  fill: none; stroke: #FFF7ED; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
+  fill: none; stroke: #FFF7ED; stroke-width: 0.36; stroke-linecap: round; stroke-linejoin: round;
   stroke-dasharray: 1; stroke-dashoffset: 1;
   animation: draw 3.2s var(--ease) 0.2s forwards;
 }
 @keyframes draw { to { stroke-dashoffset: 0; } }
-/* While recording, a bright stretch of line travels round the kolam (live). */
-.kolam .trace { fill: none; stroke: #FCD34D; stroke-width: 3.4; stroke-linecap: round; opacity: 0; }
+/* While recording, a bright stretch of line travels through the letters (live). */
+.kolam .trace { fill: none; stroke: #FCD34D; stroke-width: 0.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
 .is-recording .kolam .trace { opacity: 1; stroke-dasharray: 0.08 0.92; animation: trace 3.5s linear infinite; }
 @keyframes trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
