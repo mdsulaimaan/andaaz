@@ -158,6 +158,10 @@ button { font: inherit; color: inherit; cursor: pointer; -webkit-user-select: no
   padding-bottom: 20px; border-bottom: 1px solid var(--color-border-strong);
 }
 .wordmark { margin: 0; line-height: 0; }
+/* The second line under the name: smaller and softer, a brass dot between */
+.subbrand { margin: 8px 0 0; font-size: 0.95rem; line-height: 1.4; color: var(--color-text-3); }
+.subbrand [lang="ta"] { color: var(--color-text-2); }
+.subbrand-dot { color: var(--color-brass); padding: 0 2px; }
 .tagline { margin: 0; font-size: 1rem; line-height: 1.5; max-width: 360px; color: var(--color-text-2); }
 
 /* The kolam name: the page's signature. It draws itself once on load.
