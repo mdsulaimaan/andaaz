@@ -1,0 +1,23 @@
+# Settings so `sam build` and `sam deploy` need no extra flags.
+version = 0.1
+
+[default.global.parameters]
+stack_name = "andaaz"
+region = "ap-southeast-2"
+# Deploy through the andaaz-deployer role (see infra/deployer/).
+# Plain `aws login` credentials can't use the SAM transform.
+profile = "andaaz"
+
+[default.build.parameters]
+cached = true
+
+[default.validate.parameters]
+lint = true
+
+[default.deploy.parameters]
+# SAM creates/uses its own small S3 bucket to upload the code.
+resolve_s3 = true
+s3_prefix = "andaaz"
+capabilities = "CAPABILITY_IAM"
+confirm_changeset = false
+fail_on_empty_changeset = false

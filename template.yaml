@@ -1,0 +1,104 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Andaaz - turns a home cook's Tamil voice note into a recipe card.
+  Everything here is serverless and pay-per-use (no hourly billing).
+
+# Settings shared by every Lambda function in this template.
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures:
+      - arm64
+    MemorySize: 128
+    Timeout: 10
+
+Resources:
+  # ---------------------------------------------------------------
+  # S3 bucket for voice notes.
+  #   audio/        -> recordings the family uploads
+  #   transcripts/  -> text that Amazon Transcribe writes back
+  # (S3 "folders" are just name prefixes, so nothing to create here.)
+  # ---------------------------------------------------------------
+  VoiceNotesBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      # Nobody on the internet can read the bucket directly.
+      # The browser will use short-lived "presigned" links instead.
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      # Lets the web page upload (PUT) and play back (GET) audio
+      # through presigned links. Any origin for now; we will lock
+      # this to the Amplify domain later.
+      CorsConfiguration:
+        CorsRules:
+          - AllowedMethods: [PUT, GET]
+            AllowedOrigins: ["*"]
+            AllowedHeaders: ["*"]
+            ExposedHeaders: [ETag]
+            MaxAge: 3000
+
+  # ---------------------------------------------------------------
+  # DynamoDB table holding one item per recipe.
+  # On-demand billing = pay per request, nothing when idle.
+  # ---------------------------------------------------------------
+  RecipesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: Recipes
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: recipeId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: recipeId
+          KeyType: HASH
+
+  # ---------------------------------------------------------------
+  # HTTP API (API Gateway v2): the web address the front end calls.
+  # CORS lets a web page on another domain call it.
+  # ---------------------------------------------------------------
+  AndaazApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: ["*"]
+        AllowMethods: [GET, POST, PUT, OPTIONS]
+        AllowHeaders: ["*"]
+
+  # ---------------------------------------------------------------
+  # GET /health -> {"ok": true}. Proves the API and Lambda work.
+  # ---------------------------------------------------------------
+  HealthFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/health/
+      Handler: app.handler
+      Events:
+        Health:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AndaazApi
+            Path: /health
+            Method: GET
+
+  # Keep the function's logs for 14 days only (default is forever).
+  HealthFunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${HealthFunction}
+      RetentionInDays: 14
+
+Outputs:
+  BucketName:
+    Description: S3 bucket for voice notes and transcripts
+    Value: !Ref VoiceNotesBucket
+  TableName:
+    Description: DynamoDB table for recipes
+    Value: !Ref RecipesTable
+  ApiUrl:
+    Description: Base URL of the HTTP API
+    Value: !Sub https://${AndaazApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}
