@@ -3,13 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#9A3412">
+  <meta name="theme-color" content="#E3E5E2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#131518" media="(prefers-color-scheme: dark)">
   <meta name="color-scheme" content="light dark">
   <title>Andaaz - the family's recipes, by feel</title>
   <meta name="description" content="Record how the family cook makes a dish, in Tamil, and get a recipe card with real measurements.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Varela+Round&family=Nunito+Sans:wght@400;500;600&family=Mukta+Malar:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Madurai:wght@400;500;600&family=Kalam&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -20,12 +21,17 @@
     <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></symbol>
     <symbol id="i-share" viewBox="0 0 24 24"><path d="M4 12v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6M16 7l-4-4-4 4m4-4v12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <!-- Kitchen measures, shown in brass beside an amount -->
+    <symbol id="m-tumbler" viewBox="0 0 24 24"><path d="M6.5 4h11l-1.5 15.1a1 1 0 0 1-1 .9H9a1 1 0 0 1-1-.9L6.5 4ZM7.1 9.5h9.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="m-ladle" viewBox="0 0 24 24"><path d="M3.5 13.5h10a5 5 0 0 1-10 0ZM12.5 13.5 20 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="m-spoon" viewBox="0 0 24 24"><ellipse cx="8" cy="8" rx="3.2" ry="4.6" transform="rotate(-45 8 8)" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m10.8 10.8 8.7 8.7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="m-handful" viewBox="0 0 24 24"><path d="M3.5 12.5h17c0 4-3.8 7-8.5 7s-8.5-3-8.5-7Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="8.5" cy="9.5" r="1.2" fill="currentColor"/><circle cx="12" cy="8" r="1.2" fill="currentColor"/><circle cx="15.5" cy="9.5" r="1.2" fill="currentColor"/></symbol>
     <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   </svg>
 
   <header class="masthead">
     <div class="masthead-inner">
-      <!-- The name is written as a kolam: letters traced through a grid of
+      <!-- The name is written as a kolam: thick letters with a border of
            dots (pulli), like the rice-flour drawings at a Tamil front door.
            Drawn by app.js; while recording, the dots move with the cook's voice.
            Screen readers read the hidden text instead of the drawing. -->
@@ -58,7 +64,7 @@
           <span class="choice-icon"><svg><use href="#i-upload"/></svg></span>
           <span class="choice-text">
             <span class="choice-title">Upload a voice note</span>
-            <span class="choice-sub">A saved WhatsApp note works too</span>
+            <span class="choice-sub">Like a saved WhatsApp note</span>
           </span>
         </button>
         <input id="file-input" type="file" hidden

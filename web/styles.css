@@ -1,70 +1,71 @@
-/* Andaaz - soft "clay" surfaces in a warm kitchen palette.
-   Terracotta is kept for the few things that act: Record, Stop, Send and the header.
+/* Andaaz - Paati's recipe notebook on a steel kitchen shelf.
+   The page behind is brushed steel; each section is a sheet of notebook paper;
+   ink is the text and the main button; brass is the one accent (the kolam dots,
+   the measure icons, focus and selection). The recipe card is the notebook page:
+   a red margin line, ruled rows, and the cook's own words written in the margin.
    Spacing is in px on a 4px grid; font sizes are in rem (18px base). */
 :root {
-  /* Warm neutral ramp: page, cards, raised surfaces and three text roles */
-  --color-background: #F7F4EE;
-  --color-card: #FFFFFF;
-  --color-raised: #EFE9DF;
-  --color-border: #E7DFD3;
-  --color-border-strong: #D9CEBF;
-  --color-text: #1F1B16;             /* primary */
-  --color-text-2: #5E554A;           /* secondary */
-  --color-text-3: #736A5F;           /* muted: meta and captions */
+  /* Steel shelf, paper sheets, ink text */
+  --color-background: #E3E5E2;       /* brushed steel */
+  --color-card: #FBF8F1;             /* notebook paper */
+  --color-raised: #F1ECE0;           /* a paper shade, for small fills */
+  --color-border: #DDD6C7;           /* paper edge */
+  --color-border-strong: #C5BDAB;
+  --color-text: #1E2838;             /* ink: primary */
+  --color-text-2: #4A5465;           /* secondary */
+  --color-text-3: #646C79;           /* muted: meta and captions */
 
-  /* One accent, and one "done" green */
-  --color-primary: #9A3412;          /* terracotta */
-  --color-primary-dark: #7C2D12;
-  --color-on-primary: #FFFFFF;
-  --color-accent: #059669;           /* done / ready */
-  --color-accent-dark: #047857;
-  --color-accent-wash: #D1FAE5;
-  --color-accent-ink: #065F46;
-  --color-destructive: #DC2626;
-  /* "Check with the cook" stays turmeric yellow */
-  --color-warn: #FCD34D;
-  --color-warn-wash: #FEF3C7;
-  --color-warn-ink: #78350F;
+  /* Ink is the main action; brass is the one accent */
+  --color-primary: #1E2838;          /* ink */
+  --color-primary-dark: #2C3850;     /* ink, hover */
+  --color-on-primary: #FBF8F1;
+  --color-brass: #8A5B12;            /* brass as text or icon on paper */
+  --color-brass-bright: #C08A2E;     /* brass dots and fills */
+
+  /* "Done" stays a quiet green */
+  --color-accent: #2F7D57;
+  --color-accent-dark: #256646;
+  --color-accent-wash: #E1EEE5;
+  --color-accent-ink: #1D5A3C;
+  --color-destructive: #C2412D;
+
+  /* "Check with the cook": a turmeric note tucked into the page */
+  --color-warn: #D7A23C;
+  --color-warn-wash: #FAF0D4;
+  --color-warn-ink: #634510;
+  --color-warn-hover: #F3E2B0;
+
+  /* The notebook page: ruled lines and a margin line */
+  --rule: #D5DCE5;
+  --margin-line: #E2AFA9;
+
+  /* The header kolam */
+  --kolam-line: var(--color-text);
+  --kolam-dot: var(--color-brass-bright);
+  --kolam-trace: #E0B04F;
 
   /* Small colours used in a few places */
-  --color-ring: #9A3412;             /* keyboard focus ring */
-  --color-hover: #FBF8F3;            /* row hover */
-  --color-placeholder: #8C8378;
-  --color-drag: #FFF7ED;             /* a file dragged over Upload */
-  --color-low-edge: #FBBF24;         /* "ask the cook" edge on an ingredient */
-  --color-warn-hover: #FDE68A;
-  --color-error-bg: #FEE2E2;
-  --color-error-ink: #991B1B;
-  --color-error-border: #FECACA;
-  /* Clay shading: a light highlight and a soft shade inside surfaces */
-  --clay-highlight: rgb(255 255 255 / 0.9);
-  --clay-shade: rgb(154 52 18 / 0.08);
-  --clay-outer: rgb(154 52 18 / 0.18);
-  --input-inset: inset 2px 3px 6px rgb(154 52 18 / 0.07);
+  --color-ring: #B07A1C;             /* keyboard focus ring: brass */
+  --color-hover: #F5F0E5;            /* row hover */
+  --color-placeholder: #8A8F98;
+  --color-drag: #F6EEDC;             /* a file dragged over Upload */
+  --color-low-edge: var(--color-warn);
+  --color-error-bg: #F8E3DE;
+  --color-error-ink: #8C2A1C;
+  --color-error-border: #EDC2B8;
 
-  --font-heading: "Varela Round", "Mukta Malar", system-ui, sans-serif;
-  --font-body: "Nunito Sans", "Mukta Malar", system-ui, sans-serif;
+  --font-body: "Hind Madurai", system-ui, sans-serif;   /* Latin and Tamil */
+  --font-hand: "Kalam", "Hind Madurai", cursive;         /* written in the margin */
 
-  /* Corners by size: controls 10, cards 16, panels 20; tags 6 */
+  /* Corners: controls 10, cards 12, sheets 14; tags 6 */
   --radius-tag: 6px;
   --radius-control: 10px;
-  --radius-card: 16px;
-  --radius-panel: 20px;
-  --border-clay: 3px;
+  --radius-card: 12px;
+  --radius-panel: 14px;
 
-  /* Clay shadows (kept): a soft outer shadow plus an inner highlight and shade */
-  --shadow-clay:
-    8px 10px 20px -6px var(--clay-outer),
-    inset -3px -4px 8px var(--clay-shade),
-    inset 3px 3px 6px var(--clay-highlight);
-  --shadow-clay-pressed:
-    2px 3px 8px -4px var(--clay-outer),
-    inset -2px -2px 6px var(--clay-shade),
-    inset 2px 2px 4px var(--clay-highlight);
-  --shadow-clay-primary:
-    6px 10px 20px -8px rgb(154 52 18 / 0.55),
-    inset -4px -5px 10px rgb(0 0 0 / 0.18),
-    inset 4px 4px 8px rgb(255 255 255 / 0.22);
+  /* Paper lies flat: a small, neutral shadow */
+  --shadow-sheet: 0 1px 2px rgb(30 40 56 / 0.06), 0 6px 16px -8px rgb(30 40 56 / 0.14);
+  --shadow-press: 0 1px 2px rgb(30 40 56 / 0.08);
 
   /* One easing curve; short for feedback, longer for things that enter */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -75,45 +76,52 @@
   color-scheme: light dark;
 }
 
-/* ---------- dark mode: follows the phone or computer's own setting ----------
-   Same terracotta and green; a warm near-black kitchen at night instead of cream.
-   Depth comes from surface steps and dark shadows, not white highlights. */
+/* ---------- dark mode: the same shelf at night ----------
+   Dark steel behind, dark paper sheets, paper-white ink, the same brass.
+   The main button turns to paper with ink text. Depth comes from surface
+   steps and hairlines, not shadows. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-background: #161513;
-    --color-card: #1C1A18;
-    --color-raised: #262421;
-    --color-border: #302C28;
-    --color-border-strong: #45403A;
-    --color-text: #EFE9DE;
-    --color-text-2: #AAA398;
-    --color-text-3: #8A847A;
+    --color-background: #131518;
+    --color-card: #1B1E22;
+    --color-raised: #24282D;
+    --color-border: #2D3238;
+    --color-border-strong: #3D434B;
+    --color-text: #ECE8DF;
+    --color-text-2: #AAB0B8;
+    --color-text-3: #8B919A;
 
-    --color-accent-wash: #0F2E24;
-    --color-accent-ink: #6EE7B7;
-    --color-warn: #A16207;
-    --color-warn-wash: #2A2112;
-    --color-warn-ink: #FCD34D;
+    --color-primary: #ECE6D8;
+    --color-primary-dark: #FFFFFF;
+    --color-on-primary: #1A2130;
+    --color-brass: #D9A954;
+    --color-brass-bright: #D9A954;
 
-    --color-ring: #FB923C;
-    --color-hover: #211F1C;
-    --color-placeholder: #7A746A;
-    --color-drag: #2A1D16;
-    --color-low-edge: #D97706;
-    --color-warn-hover: #3A2D14;
-    --color-error-bg: #2E1414;
-    --color-error-ink: #FCA5A5;
-    --color-error-border: #5B1D1D;
+    --color-accent: #3E9B6E;
+    --color-accent-dark: #2F7D57;
+    --color-accent-wash: #12291E;
+    --color-accent-ink: #86D3A9;
 
-    --clay-highlight: rgb(255 255 255 / 0.04);
-    --clay-shade: rgb(0 0 0 / 0.3);
-    --clay-outer: rgb(0 0 0 / 0.55);
-    --input-inset: inset 2px 3px 6px rgb(0 0 0 / 0.35);
-    /* Terracotta buttons and the header cast a dark shadow, not a red glow */
-    --shadow-clay-primary:
-      6px 10px 20px -8px rgb(0 0 0 / 0.6),
-      inset -4px -5px 10px rgb(0 0 0 / 0.18),
-      inset 4px 4px 8px rgb(255 255 255 / 0.12);
+    --color-warn: #8C6A22;
+    --color-warn-wash: #262013;
+    --color-warn-ink: #EBC56A;
+    --color-warn-hover: #362D17;
+
+    --rule: #292E35;
+    --margin-line: #5C3434;
+
+    --kolam-trace: #F0C66A;
+
+    --color-ring: #D9A954;
+    --color-hover: #21252A;
+    --color-placeholder: #737A84;
+    --color-drag: #262013;
+    --color-error-bg: #2C1714;
+    --color-error-ink: #F2A99B;
+    --color-error-border: #5A2A22;
+
+    --shadow-sheet: none;
+    --shadow-press: none;
   }
 }
 
@@ -129,23 +137,13 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-h1, h2, h3 { font-family: var(--font-heading); font-weight: 400; line-height: 1.2; margin: 0; }
-h2 { font-size: 1.6rem; }
-h3 { font-size: 1.25rem; }
+h1, h2, h3 { font-weight: 500; line-height: 1.2; margin: 0; letter-spacing: -0.01em; }
+h2 { font-size: 1.55rem; }
+h3 { font-size: 1.2rem; }
 svg { width: 18px; height: 18px; flex: none; }
 button { font: inherit; color: inherit; cursor: pointer; -webkit-user-select: none; user-select: none; }
 
-:focus-visible { outline: 3px solid var(--color-ring); outline-offset: 3px; border-radius: 8px; }
-
-/* ---------- header: a terracotta panel with the name drawn as a kolam ---------- */
-.masthead { padding: 12px 12px 0; }
-.masthead-inner {
-  max-width: 800px; margin: 0 auto; padding: 28px 24px 24px;
-  background: var(--color-primary); color: var(--color-on-primary);
-  border-radius: var(--radius-panel); box-shadow: var(--shadow-clay-primary);
-}
-.wordmark { margin: 0; line-height: 0; }
-.tagline { margin: 16px 0 0; font-size: 1rem; max-width: 432px; color: #FFEDD5; }
+:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 3px; border-radius: 8px; }
 
 /* Text that only screen readers read. */
 .visually-hidden {
@@ -153,114 +151,125 @@ button { font: inherit; color: inherit; cursor: pointer; -webkit-user-select: no
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 
-/* The kolam name: the page's one signature. It draws itself once on load.
+/* ---------- header: the kolam name and one line, straight on the shelf ---------- */
+.masthead { max-width: 800px; margin: 0 auto; padding: 28px 16px 0; }
+.masthead-inner {
+  display: grid; gap: 12px; align-items: end;
+  padding-bottom: 20px; border-bottom: 1px solid var(--color-border-strong);
+}
+.wordmark { margin: 0; line-height: 0; }
+.tagline { margin: 0; font-size: 1rem; line-height: 1.5; max-width: 360px; color: var(--color-text-2); }
+
+/* The kolam name: the page's signature. It draws itself once on load.
    Sizes inside the drawing are in grid units (1 = the space between two dots). */
-.kolam { width: auto; height: clamp(64px, 19vw, 92px); overflow: visible; }
+.kolam { width: min(100%, 340px); height: auto; overflow: visible; }
 .kolam .pulli {
-  fill: #FFEDD5;
+  fill: var(--kolam-dot);
   transform-box: fill-box; transform-origin: center;
   transform: scale(calc(1 + var(--level, 0) * 1.6));
   transition: transform 90ms linear;
 }
 .kolam .line {
-  fill: none; stroke: #FFF7ED; stroke-width: 0.36; stroke-linecap: round; stroke-linejoin: round;
+  fill: none; stroke: var(--kolam-line); stroke-width: 0.56; stroke-linecap: round; stroke-linejoin: round;
   stroke-dasharray: 1; stroke-dashoffset: 1;
   animation: draw 3.2s var(--ease) 0.2s forwards;
 }
 @keyframes draw { to { stroke-dashoffset: 0; } }
-/* While recording, a bright stretch of line travels through the letters (live). */
-.kolam .trace { fill: none; stroke: #FCD34D; stroke-width: 0.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+/* While recording, a bright stretch of brass travels through the letters (live). */
+.kolam .trace { fill: none; stroke: var(--kolam-trace); stroke-width: 0.7; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
 .is-recording .kolam .trace { opacity: 1; stroke-dasharray: 0.08 0.92; animation: trace 3.5s linear infinite; }
 @keyframes trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
-/* ---------- layout ---------- */
-main { max-width: 800px; margin: 0 auto; padding: 32px 16px 48px; }
-.start, .progress, .family { padding: 0 0 40px; }
+/* ---------- layout: each section is a sheet of paper on the shelf ---------- */
+main { max-width: 800px; margin: 0 auto; padding: 24px 12px 40px; display: grid; gap: 20px; }
+.start, .progress, .family {
+  padding: 24px 16px;
+  background: var(--color-card); border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel); box-shadow: var(--shadow-sheet);
+}
 .start h2, .progress h2, .family h2 { margin-bottom: 16px; }
 
 .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
 .count { color: var(--color-text-3); font-size: 0.85rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 .field { display: block; margin-bottom: 20px; }
-.field span { display: block; font-weight: 600; margin-bottom: 8px; }
+.field span { display: block; font-weight: 500; margin-bottom: 8px; color: var(--color-text-2); }
 .field input {
   width: 100%; font: inherit; font-size: 1.1rem; min-height: 56px; padding: 12px 16px;
-  border: var(--border-clay) solid var(--color-border); border-radius: var(--radius-control);
+  border: 1px solid var(--color-border-strong); border-radius: var(--radius-control);
   background: var(--color-card); color: var(--color-text);
-  box-shadow: var(--input-inset);
   transition: border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
 }
 .field input::placeholder { color: var(--color-placeholder); }
-.field input:hover { border-color: var(--color-border-strong); }
-.field input:focus { outline: none; border-color: var(--color-ring); box-shadow: var(--input-inset), 0 0 0 4px rgb(234 88 12 / 0.2); }
+.field input:hover { border-color: var(--color-text-3); }
+.field input:focus { outline: none; border-color: var(--color-ring); box-shadow: 0 0 0 3px rgb(192 138 46 / 0.22); }
 
-.hint { color: var(--color-text-2); font-size: 0.95rem; margin: 16px 0 0; }
+.hint { color: var(--color-text-2); font-size: 0.95rem; margin: 16px 0 0; max-width: 60ch; }
 
 /* ---------- the two ways in ---------- */
-.choices { display: grid; gap: 16px; }
+.choices { display: grid; gap: 12px; }
 .choice {
-  display: flex; align-items: center; gap: 16px; width: 100%; min-height: 96px;
-  padding: 16px 20px; text-align: left;
-  border-radius: var(--radius-card); border: var(--border-clay) solid transparent;
-  transition: transform var(--fast) var(--ease), box-shadow var(--fast) var(--ease),
-              background-color var(--fast) var(--ease), border-color var(--fast) var(--ease);
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 84px;
+  padding: 16px; text-align: left;
+  border-radius: var(--radius-card); border: 1px solid transparent;
+  transition: transform var(--fast) var(--ease), background-color var(--fast) var(--ease), border-color var(--fast) var(--ease);
 }
 .choice:active:not(:disabled) { transform: scale(0.98); }
 .choice:disabled { opacity: 0.5; cursor: wait; }
-.choice-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--radius-control); flex: none; }
+.choice-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; flex: none; }
 .choice-icon svg { width: 22px; height: 22px; }
 .choice-text { display: grid; gap: 2px; }
-.choice-title { font-family: var(--font-heading); font-size: 1.25rem; line-height: 1.25; }
-.choice-sub { font-size: 0.95rem; }
+.choice-title { font-size: 1.2rem; font-weight: 500; line-height: 1.25; }
+.choice-sub { font-size: 0.9rem; line-height: 1.4; }
 
-.choice-record { background: var(--color-primary); color: var(--color-on-primary); border-color: var(--color-primary-dark); box-shadow: var(--shadow-clay-primary); }
-.choice-record .choice-sub { color: #FFEDD5; }
-.choice-record .choice-icon { background: rgb(255 255 255 / 0.16); box-shadow: inset 2px 2px 4px rgb(255 255 255 / 0.2), inset -2px -2px 4px rgb(0 0 0 / 0.15); }
+/* Record: written in ink */
+.choice-record { background: var(--color-primary); color: var(--color-on-primary); }
+.choice-record .choice-sub { opacity: 0.78; }
+.choice-record .choice-icon { background: var(--color-brass-bright); color: #1A2130; }
 .choice-record:hover:not(:disabled) { background: var(--color-primary-dark); }
 
-.choice-upload { background: var(--color-card); color: var(--color-text); border-color: var(--color-border); box-shadow: var(--shadow-clay); }
+/* Upload: plain paper */
+.choice-upload { background: var(--color-card); color: var(--color-text); border-color: var(--color-border-strong); }
 .choice-upload .choice-sub { color: var(--color-text-2); }
-.choice-upload .choice-icon { background: var(--color-raised); color: var(--color-text-2); box-shadow: inset 2px 2px 4px var(--clay-highlight), inset -2px -2px 5px var(--clay-shade); }
-.choice-upload:hover:not(:disabled) { border-color: var(--color-border-strong); }
-.choice-upload:active:not(:disabled) { box-shadow: var(--shadow-clay-pressed); }
+.choice-upload .choice-icon { background: var(--color-raised); color: var(--color-brass); border: 1px solid var(--color-border); }
+.choice-upload:hover:not(:disabled) { border-color: var(--color-text-3); background: var(--color-hover); }
 .choice-upload.drag-over { border-style: dashed; border-color: var(--color-ring); background: var(--color-drag); }
 
 /* ---------- recording ---------- */
 .recorder {
   margin-top: 20px; padding: 20px;
-  background: var(--color-card); border: var(--border-clay) solid var(--color-border);
-  border-radius: var(--radius-card); box-shadow: var(--shadow-clay);
+  background: var(--color-raised); border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
   animation: enter var(--enter) var(--ease);
 }
 .recorder-top { display: flex; align-items: center; justify-content: space-between; }
 .rec-badge {
-  display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--color-text);
-  background: var(--color-raised); padding: 4px 12px; border-radius: var(--radius-tag);
+  display: inline-flex; align-items: center; gap: 8px; font-weight: 500; color: var(--color-text);
+  background: var(--color-card); border: 1px solid var(--color-border); padding: 4px 12px; border-radius: var(--radius-tag);
 }
 /* The red dot blinks because recording is live. */
 .rec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--color-destructive); animation: blink 1.2s ease-in-out infinite; }
 @keyframes blink { 50% { opacity: 0.25; } }
-.timer { font-family: var(--font-heading); font-size: 2.2rem; font-variant-numeric: tabular-nums; }
+.timer { font-size: 2.2rem; font-weight: 500; font-variant-numeric: tabular-nums; }
 
-/* Seven kolam dots that grow with the voice (the signature, second place). */
+/* Seven brass dots that grow with the voice. */
 .meter { display: flex; justify-content: center; align-items: center; gap: 20px; height: 64px; margin: 8px 0; }
 .meter span {
-  width: 12px; height: 12px; border-radius: 50%; background: var(--color-accent);
+  width: 12px; height: 12px; border-radius: 50%; background: var(--color-brass-bright);
   transform: scale(calc(1 + var(--l, 0) * 1.3)); opacity: calc(0.35 + var(--l, 0));
   transition: transform 80ms linear, opacity 80ms linear;
 }
 .recorder-hint { margin: 0 0 16px; color: var(--color-text-2); text-align: center; }
 
-/* Solid terracotta action buttons */
+/* Solid ink action buttons */
 .stop-button, .share-button {
   display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
-  border-radius: var(--radius-control); border: var(--border-clay) solid var(--color-primary-dark);
-  background: var(--color-primary); color: var(--color-on-primary);
-  font-family: var(--font-heading); box-shadow: var(--shadow-clay-primary);
+  border-radius: var(--radius-control); border: none;
+  background: var(--color-primary); color: var(--color-on-primary); font-weight: 500;
   transition: transform var(--fast) var(--ease), background-color var(--fast) var(--ease);
 }
-.stop-button { min-height: 64px; font-size: 1.3rem; }
-.share-button { min-height: 56px; font-size: 1.1rem; white-space: nowrap; padding: 0 16px; }
+.stop-button { min-height: 64px; font-size: 1.25rem; }
+.share-button { min-height: 52px; font-size: 1.05rem; white-space: nowrap; padding: 0 16px; }
 .stop-button:hover, .share-button:hover { background: var(--color-primary-dark); }
 .stop-button:active, .share-button:active { transform: scale(0.98); }
 
@@ -272,56 +281,60 @@ main { max-width: 800px; margin: 0 auto; padding: 32px 16px 48px; }
 .text-button:hover { color: var(--color-text); }
 
 .error {
-  color: var(--color-error-ink); font-weight: 600; background: var(--color-error-bg); border: var(--border-clay) solid var(--color-error-border);
+  color: var(--color-error-ink); font-weight: 500; background: var(--color-error-bg); border: 1px solid var(--color-error-border);
   padding: 12px 16px; border-radius: var(--radius-control); margin: 16px 0 0;
 }
 
 /* ---------- progress tracker ---------- */
 .tracker {
-  list-style: none; margin: 0; padding: 20px 8px; position: relative;
+  list-style: none; margin: 0; padding: 8px 0 0; position: relative;
   display: grid; grid-template-columns: repeat(4, 1fr);
-  background: var(--color-card); border: var(--border-clay) solid var(--color-border);
-  border-radius: var(--radius-card); box-shadow: var(--shadow-clay);
 }
 /* The track behind the nodes; the green part grows as stages finish. */
 .tracker::before, .tracker::after {
-  content: ""; position: absolute; top: 38px; left: 12.5%; height: 4px; border-radius: 2px;
+  content: ""; position: absolute; top: 27px; left: 12.5%; height: 2px; border-radius: 1px;
 }
-.tracker::before { right: 12.5%; background: var(--color-raised); }
+.tracker::before { right: 12.5%; background: var(--color-border); }
 .tracker::after { width: calc(75% * var(--done) / 3); background: var(--color-accent); transition: width 600ms var(--ease); }
 .tracker li { position: relative; z-index: 1; display: grid; justify-items: center; gap: 8px; text-align: center; }
 .node {
   display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
-  background: var(--color-raised); border: var(--border-clay) solid var(--color-border); color: transparent;
+  background: var(--color-card); border: 1px solid var(--color-border-strong); color: transparent;
   transition: background-color 300ms var(--ease), border-color 300ms var(--ease), color 300ms var(--ease);
 }
 .node svg { width: 16px; height: 16px; }
 .label { font-size: 0.85rem; line-height: 1.3; color: var(--color-text-3); }
-.tracker li.done .node { background: var(--color-accent); border-color: var(--color-accent-dark); color: #fff; }
+.tracker li.done .node { background: var(--color-accent); border-color: var(--color-accent); color: #fff; }
 .tracker li.done .label { color: var(--color-accent-ink); }
-.tracker li.current .node { background: var(--color-card); border-color: var(--color-primary); }
-.tracker li.current .label { color: var(--color-text); font-weight: 600; }
-.progress-now { margin: 16px 0 0; font-size: 1.1rem; font-weight: 600; }
+.tracker li.current .node { border: 2px solid var(--color-brass-bright); }
+.tracker li.current .label { color: var(--color-text); font-weight: 500; }
+.progress-now { margin: 20px 0 0; font-size: 1.1rem; font-weight: 500; }
 .progress-time { color: var(--color-text-3); font-weight: 400; font-variant-numeric: tabular-nums; }
 
-/* ---------- the recipe card (the moment) ---------- */
+/* ---------- the recipe card: the notebook page (the moment) ---------- */
 .card {
-  margin: 4px 0 40px; padding: 24px 20px 20px;
-  background: var(--color-card); border: var(--border-clay) solid var(--color-border);
-  border-radius: var(--radius-panel); box-shadow: var(--shadow-clay);
+  --margin-x: 28px;                              /* where the red margin line sits */
+  position: relative; margin: 0; padding: 28px 20px 24px calc(var(--margin-x) + 16px);
+  background: var(--color-card); border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel); box-shadow: var(--shadow-sheet);
   animation: enter var(--enter) var(--ease);
 }
+.card::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: var(--margin-x); width: 1px;
+  background: var(--margin-line);
+}
 @keyframes enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.card-head { padding-bottom: 20px; border-bottom: 2px dashed var(--color-border); }
+.card-head { padding-bottom: 20px; border-bottom: 1px solid var(--rule); }
 .card-kicker { margin: 0 0 8px; display: flex; align-items: center; gap: 8px; color: var(--color-text-3); font-size: 0.9rem; }
-.card h2 { font-size: clamp(1.8rem, 7vw, 2.3rem); }
+.card h2 { font-size: clamp(1.8rem, 7vw, 2.4rem); font-weight: 600; letter-spacing: -0.015em; }
 .link-button {
   display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; min-height: 44px; padding: 8px 12px;
-  border: var(--border-clay) solid var(--color-border); border-radius: var(--radius-control);
-  background: var(--color-card); color: var(--color-text-2); font-size: 0.95rem;
+  border: 1px solid var(--color-border-strong); border-radius: var(--radius-control);
+  background: transparent; color: var(--color-text-2); font-size: 0.95rem;
   transition: border-color var(--fast) var(--ease), color var(--fast) var(--ease), transform var(--fast) var(--ease);
 }
-.link-button:hover { border-color: var(--color-border-strong); color: var(--color-text); }
+.link-button svg { color: var(--color-brass); }
+.link-button:hover { border-color: var(--color-text-3); color: var(--color-text); }
 .link-button:active { transform: scale(0.98); }
 .voice { margin-top: 16px; }
 .voice audio { width: 100%; height: 48px; display: block; }
@@ -336,106 +349,116 @@ main { max-width: 800px; margin: 0 auto; padding: 32px 16px 48px; }
 .chip-busy::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .chip-failed { background: var(--color-error-bg); color: var(--color-error-ink); }
 .chip-ask {
-  min-height: 36px; padding: 0 12px; border: 2px solid var(--color-warn);
+  min-height: 36px; padding: 0 12px; border: 1px solid var(--color-warn);
   background: var(--color-warn-wash); color: var(--color-warn-ink); font-family: var(--font-body); font-size: 0.9rem;
   transition: background-color var(--fast) var(--ease), transform var(--fast) var(--ease);
 }
 .chip-ask:hover { background: var(--color-warn-hover); }
 .chip-ask:active { transform: scale(0.97); }
 
-.card-section { padding: 20px 0 4px; }
-.tick-hint { margin: 0 0 8px; color: var(--color-text-3); font-size: 0.9rem; }
+.card-section { padding: 24px 0 4px; }
+.tick-hint { margin: 0 0 4px; color: var(--color-text-3); font-size: 0.9rem; }
 
-/* Ingredients: a tappable checklist. */
+/* Ingredients: ruled rows you can tick. */
 .ingredients, .steps { list-style: none; margin: 0; padding: 0; }
 .ing {
   display: grid; grid-template-columns: auto 1fr auto; gap: 4px 16px; align-items: start;
-  padding: 12px 8px 12px 4px; border-bottom: 2px solid var(--color-raised);
+  padding: 12px 4px; border-bottom: 1px solid var(--rule);
   cursor: pointer; transition: background-color var(--fast) var(--ease);
 }
 .ing:hover { background: var(--color-hover); }
 .ing:last-child { border-bottom: none; }
-.ing.low { box-shadow: inset 4px 0 0 var(--color-low-edge); padding-left: 16px; }
+/* An amount the cook didn't give: a turmeric mark at the margin line */
+.ing.low { box-shadow: -14px 0 0 -11px var(--color-low-edge); }
 .tick {
-  display: grid; place-items: center; width: 32px; height: 32px; margin-top: 0; border-radius: 50%;
-  border: var(--border-clay) solid var(--color-border); background: var(--color-raised); color: transparent;
+  display: grid; place-items: center; width: 28px; height: 28px; margin-top: 2px; border-radius: 50%;
+  border: 1.5px solid var(--color-border-strong); background: transparent; color: transparent;
   transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease);
 }
 .tick svg { width: 16px; height: 16px; }
-.done > .tick { background: var(--color-accent); border-color: var(--color-accent-dark); color: #fff; }
+.done > .tick { background: var(--color-accent); border-color: var(--color-accent); color: #fff; }
 .ing-name .en { display: block; font-weight: 600; font-size: 1.1rem; line-height: 1.4; }
 .ing-name .ta { display: block; color: var(--color-text-2); }
+/* The cook's own words, written in the margin by hand */
 .said {
-  display: block; width: fit-content; max-width: 100%; margin-top: 4px; padding: 2px 8px;
-  border-radius: var(--radius-tag); background: var(--color-raised); font-size: 0.95rem; line-height: 1.5;
+  display: block; width: fit-content; max-width: 100%; margin-top: 2px;
+  font-family: var(--font-hand); font-size: 1rem; line-height: 1.5; color: var(--color-brass);
 }
-.said::before { content: "Said "; color: var(--color-text-3); font-size: 0.85rem; }
-.ing-amount { text-align: right; display: grid; justify-items: end; gap: 4px; }
-.ing-amount .qty { font-weight: 600; font-size: 1.05rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.said::before { content: "said "; color: var(--color-text-3); }
+.ing-amount { text-align: right; display: grid; justify-items: end; gap: 2px; }
+.ing-amount .qty {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-weight: 600; font-size: 1.05rem; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+/* The measure itself (glass, ladle, spoon, handful), drawn in brass */
+.measure { width: 20px; height: 20px; color: var(--color-brass); }
 .ing-amount .metric { color: var(--color-text-3); font-size: 0.9rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .done .en, .done .qty { text-decoration: line-through; text-decoration-color: var(--color-text-3); color: var(--color-text-3); }
+.done .measure { opacity: 0.5; }
 
-/* Steps: numbered, tap to mark done. */
+/* Steps: numbered by hand, tap to mark done. */
 .steps { counter-reset: step; }
 .step {
   display: grid; grid-template-columns: auto 1fr; gap: 16px; padding: 12px 4px;
-  cursor: pointer; border-radius: var(--radius-control); transition: background-color var(--fast) var(--ease);
+  border-bottom: 1px solid var(--rule);
+  cursor: pointer; transition: background-color var(--fast) var(--ease);
 }
+.step:last-child { border-bottom: none; }
 .step:hover { background: var(--color-hover); }
 .step-num {
-  counter-increment: step; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-control);
-  background: var(--color-raised); color: var(--color-text); border: var(--border-clay) solid var(--color-border);
-  font-family: var(--font-heading); font-size: 1.05rem;
+  counter-increment: step; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
+  background: transparent; color: var(--color-brass); border: 1.5px solid var(--color-border-strong);
+  font-family: var(--font-hand); font-size: 1.15rem; line-height: 1;
   transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), color var(--fast) var(--ease);
 }
 .step-num::before { content: counter(step); }
-.step.done .step-num { background: var(--color-accent); border-color: var(--color-accent-dark); color: #fff; }
-.step.done .step-num::before { content: "✓"; }
+.step.done .step-num { background: var(--color-accent); border-color: var(--color-accent); color: #fff; }
+.step.done .step-num::before { content: "✓"; font-family: var(--font-body); }
 .step-en { font-size: 1.1rem; line-height: 1.5; }
 .step-ta { display: block; margin-top: 4px; font-size: 1rem; color: var(--color-text-2); }
 .step.done .step-en { color: var(--color-text-3); }
 
-/* Check with the cook */
+/* Check with the cook: a turmeric note tucked into the page */
 .check {
-  margin-top: 20px; padding: 20px; border-radius: var(--radius-card);
-  background: var(--color-warn-wash); border: var(--border-clay) solid var(--color-warn);
+  margin-top: 24px; padding: 20px; border-radius: var(--radius-card);
+  background: var(--color-warn-wash); border: 1px solid var(--color-warn);
 }
 .check h3 { color: var(--color-warn-ink); margin-bottom: 8px; }
 .check ul { margin: 0 0 16px; padding-left: 20px; }
 .check li { margin-bottom: 8px; font-size: 1.05rem; border-radius: 4px; transition: background-color 400ms var(--ease); }
+.check li::marker { color: var(--color-warn-ink); }
 .check li.flash { background: var(--color-warn-hover); }
 
-.notes { font-size: 0.9rem; color: var(--color-text-3); margin: 20px 0; }
+.notes { font-family: var(--font-hand); font-size: 1rem; color: var(--color-text-3); margin: 20px 0; }
 .ghost-button {
-  width: 100%; min-height: 56px; border-radius: var(--radius-control);
-  border: var(--border-clay) solid var(--color-border); background: var(--color-card); color: var(--color-text);
-  font-family: var(--font-heading); font-size: 1.1rem; box-shadow: var(--shadow-clay);
-  transition: transform var(--fast) var(--ease), box-shadow var(--fast) var(--ease), border-color var(--fast) var(--ease);
+  width: 100%; min-height: 52px; border-radius: var(--radius-control);
+  border: 1px solid var(--color-border-strong); background: transparent; color: var(--color-text);
+  font-size: 1.05rem; font-weight: 500;
+  transition: transform var(--fast) var(--ease), border-color var(--fast) var(--ease), background-color var(--fast) var(--ease);
 }
-.ghost-button:hover { border-color: var(--color-border-strong); }
-.ghost-button:active { transform: scale(0.98); box-shadow: var(--shadow-clay-pressed); }
+.ghost-button:hover { border-color: var(--color-text-3); background: var(--color-hover); }
+.ghost-button:active { transform: scale(0.98); }
 
-/* ---------- the family's recipes ---------- */
-.recipe-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+/* ---------- the family's recipes: an index of the notebook ---------- */
+.recipe-list { list-style: none; margin: 0; padding: 0; }
+.recipe-list > li + li { border-top: 1px solid var(--rule); }
 .recipe-row {
-  width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center;
-  text-align: left; min-height: 76px; padding: 12px 16px;
-  background: var(--color-card); border: var(--border-clay) solid var(--color-border);
-  border-radius: var(--radius-card); box-shadow: var(--shadow-clay);
-  transition: transform var(--fast) var(--ease), box-shadow var(--fast) var(--ease), border-color var(--fast) var(--ease);
+  width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center;
+  text-align: left; min-height: 68px; padding: 12px 8px;
+  background: transparent; border: none; border-radius: var(--radius-control);
+  transition: background-color var(--fast) var(--ease);
 }
-.recipe-row:hover { border-color: var(--color-border-strong); }
-.recipe-row:active { transform: scale(0.99); box-shadow: var(--shadow-clay-pressed); }
-.recipe-row.is-open { border-color: var(--color-ring); }
-.recipe-name { font-family: var(--font-heading); font-size: 1.15rem; line-height: 1.3; }
+.recipe-row:hover { background: var(--color-hover); }
+.recipe-row.is-open { background: var(--color-raised); box-shadow: inset 3px 0 0 var(--color-brass-bright); }
+.recipe-name { font-size: 1.1rem; font-weight: 500; line-height: 1.3; }
 .recipe-meta { display: flex; align-items: center; gap: 8px; color: var(--color-text-3); font-size: 0.85rem; }
 .recipe-row > svg { grid-row: 1 / 3; grid-column: 2; color: var(--color-text-3); transition: color var(--fast) var(--ease); }
-.recipe-row:hover > svg { color: var(--color-text); }
+.recipe-row:hover > svg { color: var(--color-brass); }
 
 /* Loading placeholders: a quiet tone shift while the list loads */
 .skeleton {
-  height: 76px; border-radius: var(--radius-card);
-  background: linear-gradient(90deg, var(--color-raised) 25%, var(--color-background) 50%, var(--color-raised) 75%) 0 0 / 200% 100%;
+  height: 68px; border-radius: var(--radius-control); margin-bottom: 4px;
+  background: linear-gradient(90deg, var(--color-raised) 25%, var(--color-card) 50%, var(--color-raised) 75%) 0 0 / 200% 100%;
   animation: shimmer 1.4s linear infinite;
 }
 @keyframes shimmer { to { background-position: -200% 0; } }
@@ -446,8 +469,8 @@ main { max-width: 800px; margin: 0 auto; padding: 32px 16px 48px; }
 .toast {
   position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); z-index: 10;
   max-width: calc(100% - 32px); padding: 12px 20px; border-radius: var(--radius-control);
-  background: var(--color-text); color: var(--color-background); font-weight: 500;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+  background: var(--color-primary); color: var(--color-on-primary); font-weight: 500;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
   transform: translate(-50%, 12px); opacity: 0; pointer-events: none;
   transition: transform 250ms var(--ease), opacity 250ms var(--ease);
 }
@@ -456,10 +479,15 @@ main { max-width: 800px; margin: 0 auto; padding: 32px 16px 48px; }
 [hidden] { display: none !important; }
 
 @media (min-width: 576px) {
-  .masthead { padding: 16px 16px 0; }
-  .masthead-inner { padding: 32px 32px 28px; }
+  .masthead { padding: 40px 24px 0; }
+  /* Name on the left, the one line on the right, on one baseline */
+  .masthead-inner { grid-template-columns: auto 1fr; gap: 32px; }
+  .tagline { justify-self: end; text-align: right; }
+  main { padding: 28px 24px 48px; gap: 24px; }
+  .start, .progress, .family { padding: 32px; }
   .choices { grid-template-columns: 1fr 1fr; }
-  .card { padding: 32px 32px 24px; }
+  .choice { gap: 16px; padding: 16px 20px; }
+  .card { --margin-x: 44px; padding: 36px 32px 28px calc(var(--margin-x) + 24px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

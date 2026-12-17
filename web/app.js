@@ -28,6 +28,27 @@ function el(tag, className, text) {
 }
 
 /** A small icon from the <symbol>s at the top of index.html. */
+// Which brass measure icon goes beside an amount, by its unit.
+const MEASURE_ICONS = {
+  glass: "tumbler", tumbler: "tumbler", cup: "tumbler",
+  ladle: "ladle",
+  spoon: "spoon", teaspoon: "spoon", tablespoon: "spoon",
+  handful: "handful", pinch: "handful",
+};
+
+/** A small brass drawing of the measure (glass, ladle, spoon...), or null. */
+function measureIcon(unit) {
+  const name = MEASURE_ICONS[(unit || "").toLowerCase()];
+  if (!name) return null;
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("class", "measure");
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS(SVG_NS, "use");
+  use.setAttribute("href", `#m-${name}`);
+  svg.append(use);
+  return svg;
+}
+
 function icon(name) {
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.setAttribute("aria-hidden", "true");
@@ -82,12 +103,13 @@ function relativeDay(iso) {
 // A "sikku" kolam: ONE unbroken line that weaves diagonally between a grid
 // of dots and loops round the dots at the edges. With 5 x 4 dots (5 and 4
 // share no common factor) the line closes on itself after visiting every gap.
-// The name "ANDAAZ" drawn as a kolam: one row of dots (pulli) and the
-// letters traced between them. Each letter is 2 grid units wide and 4 tall,
-// with 1 unit between letters, so a dot sits in every square of the word.
+// The name "ANDAAZ" drawn as a kolam. The letters are thick, rounded lines,
+// like rice flour poured from the fingers. The dots (pulli) sit around and
+// between the letters, never inside them: a row above, a row below, and a
+// short column in each gap. Each letter is 2 units wide and 4 tall.
 const KOLAM_LETTERS = {
   // A: two legs joined by a round top, and a crossbar.
-  A: "M0 4 V1 A1 1 0 0 1 2 1 V4 M0 2 H2",
+  A: "M0 4 V1 A1 1 0 0 1 2 1 V4 M0 2.2 H2",
   // N: up, diagonal down, up.
   N: "M0 4 V0 L2 4 V0",
   // D: a straight back and a rounded front.
@@ -99,15 +121,12 @@ const KOLAM_LETTERS = {
 function drawKolam() {
   const svg = $("kolam");
   const word = "ANDAAZ";
-  const step = 3;                                // letter width 2 + gap 1
-  const width = word.length * step - 1, height = 4;
-  const pad = 0.5;
-  svg.setAttribute("viewBox", `${-pad} ${-pad} ${width + 2 * pad} ${height + 2 * pad}`);
+  const step = 3.5;                              // letter width 2 + gap 1.5
+  const width = word.length * step - 1.5;        // 19.5 units
+  const height = 4;
+  svg.setAttribute("viewBox", `-1.5 -1.75 ${width + 3} ${height + 3.5}`);
 
-  // Move each letter's path to its place along the word: every number pair
-  // after M, H, V, L or A is shifted. Simple rule: shift x values only.
   const placed = [...word].map((letter, i) => shiftPath(KOLAM_LETTERS[letter], i * step)).join(" ");
-
   for (const cls of ["line", "trace"]) {
     const path = document.createElementNS(SVG_NS, "path");
     path.setAttribute("d", placed);
@@ -115,16 +134,22 @@ function drawKolam() {
     path.setAttribute("pathLength", "1");
     svg.append(path);
   }
-  // A dot in the middle of every grid square, including the gaps between letters.
-  for (let row = 0; row < height; row++) {
-    for (let col = 0; col < width; col++) {
-      const dot = document.createElementNS(SVG_NS, "circle");
-      dot.setAttribute("cx", col + 0.5);
-      dot.setAttribute("cy", row + 0.5);
-      dot.setAttribute("r", 0.14);
-      dot.setAttribute("class", "pulli");
-      svg.append(dot);
-    }
+
+  const addDot = (cx, cy) => {
+    const dot = document.createElementNS(SVG_NS, "circle");
+    dot.setAttribute("cx", cx);
+    dot.setAttribute("cy", cy);
+    dot.setAttribute("r", 0.17);
+    dot.setAttribute("class", "pulli");
+    svg.append(dot);
+  };
+  // Dots every half step: over each letter's middle and each gap's middle,
+  // plus one more at both ends. Gap columns carry three dots between the rows.
+  for (let x = -0.75; x <= width + 0.75 + 0.01; x += step / 2) {
+    addDot(x, -1);
+    addDot(x, height + 1);
+    const isGap = Math.round((x + 0.75) / (step / 2)) % 2 === 0;
+    if (isGap) [0.5, 2, 3.5].forEach((y) => addDot(x, y));
   }
 }
 
@@ -451,7 +476,10 @@ function showCard(item) {
 
     const amount = el("div", "ing-amount");
     if (ing.quantity !== null && ing.quantity !== undefined) {
-      amount.append(el("span", "qty", `${formatNumber(ing.quantity)} ${plural(ing.unit, ing.quantity)}`));
+      const qty = el("span", "qty", `${formatNumber(ing.quantity)} ${plural(ing.unit, ing.quantity)}`);
+      const measure = measureIcon(ing.unit);
+      if (measure) qty.prepend(measure);
+      amount.append(qty);
       if (ing.metric_estimate) amount.append(el("span", "metric", `about ${ing.metric_estimate}`));
     }
     if (ing.check_with_cook) {
