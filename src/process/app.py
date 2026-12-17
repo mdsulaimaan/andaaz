@@ -4,9 +4,13 @@ COMPLETED: save the Tamil transcript (status TRANSCRIBED), turn it into a
            structured recipe, save it as "recipe" (status READY).
 FAILED:    save the reason (status FAILED).
 
-USE_BEDROCK=true  -> the Strands agent on Amazon Nova Lite makes the recipe;
-                     if it fails for any reason, the fallback extractor is used.
-USE_BEDROCK=false -> the fallback extractor (no AI model) makes the recipe.
+The rule-based fallback extractor always decides the facts (ingredients,
+amounts, the cook's Tamil sentences).
+USE_BEDROCK=true  -> hybrid: the Strands agent on Amazon Nova Lite rewrites
+                     each step in clear English; steps that fail the
+                     invention check (or a failed Bedrock call) keep the
+                     plain Amazon Translate English.
+USE_BEDROCK=false -> steps use plain Amazon Translate English.
 Either way the sanity checks run on the result.
 """
 
@@ -35,21 +39,50 @@ def transcript_text(transcribe_json):
     return " ".join(t.get("transcript", "") for t in transcripts).strip()
 
 
-def make_recipe(transcript_ta, title=None, use_bedrock=USE_BEDROCK):
-    """Transcript -> checked recipe dict, using Bedrock or the fallback."""
-    recipe = None
+def make_recipe(transcript_ta, title=None, use_bedrock=USE_BEDROCK, ask=None):
+    """Transcript -> checked recipe dict.
+
+    The fallback extractor always decides the facts: ingredients, amounts and
+    each step's Tamil sentence. With Bedrock on (the hybrid), the agent only
+    rewrites each step in clearer English; any step that fails the
+    invention check keeps the plain Amazon Translate English.
+    `ask` lets tests replace the real agent.
+    """
+    recipe = fallback.extract(transcript_ta, title)
     if use_bedrock:
-        try:
-            import bedrock_agent  # loads the Strands SDK only when needed
-            recipe = bedrock_agent.extract(transcript_ta, title)
-        except Exception as error:
-            print(f"Bedrock agent failed, using the fallback extractor: {type(error).__name__}: {error}")
-            recipe = fallback.extract(transcript_ta, title)
-            recipe["notes"] = ("The Bedrock agent failed, so the simple fallback extractor was used. "
-                               + recipe["notes"])
-    else:
-        recipe = fallback.extract(transcript_ta, title)
+        apply_bedrock_steps(recipe, ask)
     return sanity.check_recipe(recipe, transcript_ta)
+
+
+def apply_bedrock_steps(recipe, ask=None):
+    """Swap in the agent's English steps where they pass the check (in place)."""
+    try:
+        import bedrock_agent  # loads the Strands SDK only when needed
+        steps_ta = [s["ta"] for s in recipe["steps"]]
+        kwargs = {"ask": ask} if ask else {}
+        english = bedrock_agent.rewrite_steps(steps_ta, recipe["ingredients"], **kwargs)
+    except Exception as error:
+        print(f"Bedrock agent failed, keeping Amazon Translate steps: {type(error).__name__}: {error}")
+        recipe["notes"] = ("The Bedrock agent failed, so the steps use plain Amazon Translate. "
+                           + recipe["notes"])
+        return
+
+    rejected = []
+    for step, en in zip(recipe["steps"], english):
+        draft = None if step["en"] == fallback.NO_TRANSLATION else step["en"]
+        problem = bedrock_agent.check_step(en, draft, recipe["ingredients"])
+        if problem:
+            print(f"Step {step['step']}: kept Translate version; AI step {problem}: {en!r}")
+            rejected.append(f"step {step['step']} ({problem})")
+        else:
+            step["en"] = en
+    recipe["notes"] = recipe["notes"].replace(
+        "Made by the simple fallback extractor (no AI model).",
+        "Ingredients and amounts by the rule-based extractor; English steps rewritten by "
+        "the Bedrock agent (Amazon Nova Lite) from the cook's own sentences.")
+    if rejected:
+        recipe["notes"] += (" The AI wording was rejected for " + "; ".join(rejected)
+                            + ", so the plain Amazon Translate wording is shown there.")
 
 
 def handler(event, context):

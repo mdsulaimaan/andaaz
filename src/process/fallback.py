@@ -16,6 +16,7 @@ import measures
 from recipe import add_question, new_ingredient, normalize_recipe
 
 _translate_client = None
+NO_TRANSLATION = "(translation unavailable)"
 
 
 def translate_lines(lines):
@@ -175,7 +176,7 @@ def extract(transcript_ta, title=None):
         "title": title,
         "servings_guess": None,
         "ingredients": ingredients,
-        "steps": [{"en": en or "(translation unavailable)", "ta": ta}
+        "steps": [{"en": en or NO_TRANSLATION, "ta": ta}
                   for en, ta in zip(step_en, step_texts)],
         "notes": ("Made by the simple fallback extractor (no AI model). Amounts use "
                   "starting-guess measures from data/measures.json; please check them."),

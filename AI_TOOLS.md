@@ -14,9 +14,11 @@ The hackathon writeup must list every AI tool used. Keep this file current.
 |------|------------------------|
 | Amazon Transcribe | Turns the cook's Tamil voice note (ta-IN) into Tamil text. |
 | Amazon Translate | Fallback extractor: translates the Tamil steps (and unknown ingredient names) into English (source `ta`, target `en`). |
-| Amazon Bedrock — Amazon Nova Lite (`amazon.nova-lite-v1:0`, ap-southeast-2, in-region) | Optional (`UseBedrock=true`): reads the transcript and writes the structured recipe, keeping the cook's own words and asking questions where amounts are unclear. |
-| Strands Agents SDK (`strands-agents`, open source) | The agent framework that runs Nova Lite with one tool, `lookup_measure`, which reads our Tamil measures file. |
+| Amazon Bedrock — Amazon Nova Lite (`amazon.nova-lite-v1:0`, ap-southeast-2, in-region) | Optional (`UseBedrock=true`), hybrid mode: rewrites each step in clear English from the cook's own Tamil sentence. It does NOT decide ingredients or amounts. A code check rejects any AI step that mentions an ingredient or a risky action (soak, drain, …) the cook didn't say. |
+| Strands Agents SDK (`strands-agents`, open source) | The agent framework that runs Nova Lite, with one tool, `lookup_measure`, which reads our Tamil measures file. |
 
-When `UseBedrock=false` (the default for now) no AI model writes the recipe:
-a rule-based extractor matches Tamil measure and number words from
-`data/measures.json`, and simple sanity checks flag unlikely amounts.
+In both modes the ingredients and amounts come from a rule-based extractor
+(Tamil measure and number words from `data/measures.json`), and sanity checks
+flag unlikely amounts. We tried letting the model write the whole recipe
+(Dec 17): it invented "soak" and "drain" steps and called chilli "pepper",
+so the model now only writes the English wording of the steps.

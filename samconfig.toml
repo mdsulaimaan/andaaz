@@ -21,5 +21,7 @@ s3_prefix = "andaaz"
 capabilities = "CAPABILITY_IAM"
 confirm_changeset = false
 fail_on_empty_changeset = false
-# THE switch for the recipe extractor: "UseBedrock=true" uses the Bedrock agent.
-parameter_overrides = "UseBedrock=false"
+# THE switch: "UseBedrock=true" = hybrid (Bedrock writes clearer English steps);
+# "UseBedrock=false" = plain Amazon Translate steps. Ingredients/amounts are
+# rule-based either way.
+parameter_overrides = "UseBedrock=true"
