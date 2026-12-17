@@ -37,3 +37,6 @@ packaged.yaml
 # --- Voice recordings (private family audio; never commit) ---
 samples/*
 !samples/README.md
+
+# Launch video output from /brag (large media, kept local)
+brag-output/
