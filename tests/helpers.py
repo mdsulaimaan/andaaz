@@ -6,6 +6,7 @@ them up. This loads each one under its own name instead.
 
 import importlib.util
 import os
+import sys
 from pathlib import Path
 
 # boto3 clients are created when a module loads; give them a region.
@@ -23,7 +24,15 @@ os.environ.pop("AWS_PROFILE", None)
 SRC = Path(__file__).resolve().parent.parent / "src"
 
 
+def add_to_path(folder):
+    """Let tests import a Lambda's helper modules (e.g. process/sanity.py)."""
+    path = str(SRC / folder)
+    if path not in sys.path:
+        sys.path.insert(0, path)
+
+
 def load_lambda(folder):
+    add_to_path(folder)
     spec = importlib.util.spec_from_file_location(f"{folder}_app", SRC / folder / "app.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

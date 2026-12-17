@@ -1,0 +1,42 @@
+{
+  "_about": "Tamil household measures and number words. EVERY metric estimate below is a STARTING GUESS. On Sunday the family measures the real glass, ladle, spoon, handful etc. with a measuring jug or kitchen scale and replaces the numbers here. Words are matched at the start of a spoken word, so கிளாஸ் also matches கிளாஸ்ல.",
+
+  "units": [
+    {"words": ["கிளாஸ்", "க்ளாஸ்"], "unit_en": "glass", "estimate": 200, "metric_unit": "ml", "status": "starting guess"},
+    {"words": ["டம்ளர்", "டம்பளர்", "டம்ப்ளர்"], "unit_en": "tumbler", "estimate": 200, "metric_unit": "ml", "status": "starting guess"},
+    {"words": ["கப்"], "unit_en": "cup", "estimate": 200, "metric_unit": "ml", "status": "starting guess"},
+    {"words": ["கரண்டி"], "unit_en": "ladle", "estimate": 60, "metric_unit": "ml", "status": "starting guess"},
+    {"words": ["டீஸ்பூன்"], "unit_en": "teaspoon", "estimate": 5, "metric_unit": "ml", "status": "starting guess"},
+    {"words": ["டேபிள்ஸ்பூன்"], "unit_en": "tablespoon", "estimate": 15, "metric_unit": "ml", "status": "starting guess"},
+    {"words": ["ஸ்பூன்"], "unit_en": "spoon", "estimate": 10, "metric_unit": "ml", "status": "starting guess"},
+    {"words": ["கைப்பிடி"], "unit_en": "handful", "estimate": 30, "metric_unit": "g", "status": "starting guess"},
+    {"words": ["சிட்டிகை"], "unit_en": "pinch", "estimate": 0.5, "metric_unit": "g", "status": "starting guess"},
+    {"words": ["படி"], "unit_en": "padi (old measure)", "estimate": 1344, "metric_unit": "ml", "status": "starting guess"},
+    {"words": ["உழக்கு"], "unit_en": "uzhakku (old measure, 1/4 padi)", "estimate": 336, "metric_unit": "ml", "status": "starting guess"},
+    {"words": ["ஆழாக்கு"], "unit_en": "aazhakku (old measure, 1/8 padi)", "estimate": 168, "metric_unit": "ml", "status": "starting guess"}
+  ],
+
+  "numbers": [
+    {"words": ["ஒரு", "ஒன்று", "ஒண்ணு", "ஒன்னு"], "value": 1},
+    {"words": ["இரண்டு", "ரெண்டு"], "value": 2},
+    {"words": ["மூன்று", "மூணு"], "value": 3},
+    {"words": ["நான்கு", "நாலு"], "value": 4},
+    {"words": ["ஐந்து", "அஞ்சு"], "value": 5},
+    {"words": ["ஆறு"], "value": 6},
+    {"words": ["ஏழு"], "value": 7},
+    {"words": ["எட்டு"], "value": 8},
+    {"words": ["ஒன்பது"], "value": 9},
+    {"words": ["பத்து"], "value": 10},
+    {"words": ["அரை"], "value": 0.5},
+    {"words": ["கால்"], "value": 0.25},
+    {"words": ["முக்கால்"], "value": 0.75},
+    {"words": ["ஒன்றரை", "ஒண்ணரை", "ஒன்னரை"], "value": 1.5},
+    {"words": ["இரண்டரை", "ரெண்டரை"], "value": 2.5}
+  ],
+
+  "vague_amounts": [
+    {"words": ["கொஞ்சம்", "கொஞ்சமா", "சிறிது"], "meaning_en": "a little"},
+    {"words": ["நிறைய"], "meaning_en": "a lot"},
+    {"words": ["தேவையான", "தேவைக்கு", "தேவைக்கேற்ப"], "meaning_en": "as needed"}
+  ]
+}

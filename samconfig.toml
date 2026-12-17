@@ -21,3 +21,5 @@ s3_prefix = "andaaz"
 capabilities = "CAPABILITY_IAM"
 confirm_changeset = false
 fail_on_empty_changeset = false
+# THE switch for the recipe extractor: "UseBedrock=true" uses the Bedrock agent.
+parameter_overrides = "UseBedrock=false"

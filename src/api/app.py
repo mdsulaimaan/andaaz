@@ -12,6 +12,7 @@ import json
 import os
 import uuid
 from datetime import datetime, timezone
+from decimal import Decimal
 
 import boto3
 from botocore.config import Config
@@ -51,12 +52,19 @@ _s3 = boto3.client(
 
 # ---------- small helpers (no AWS calls, easy to unit test) ----------
 
+def _json_number(value):
+    """DynamoDB returns numbers as Decimal; turn them into int or float for JSON."""
+    if isinstance(value, Decimal):
+        return int(value) if value == value.to_integral_value() else float(value)
+    raise TypeError(f"Can't turn {type(value).__name__} into JSON")
+
+
 def response(status_code, body):
     """Build the reply API Gateway expects."""
     return {
         "statusCode": status_code,
         "headers": {"Content-Type": "application/json"},
-        "body": json.dumps(body),
+        "body": json.dumps(body, ensure_ascii=False, default=_json_number),
     }
 
 

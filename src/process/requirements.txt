@@ -1,0 +1,3 @@
+# Packaged into the process Lambda by `sam build`.
+# boto3 comes with the Lambda runtime; Strands brings a newer one it needs.
+strands-agents

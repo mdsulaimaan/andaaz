@@ -4,6 +4,16 @@ Description: >
   Andaaz - turns a home cook's Tamil voice note into a recipe card.
   Everything here is serverless and pay-per-use (no hourly billing).
 
+# One setting switches the recipe extractor (set it in samconfig.toml).
+Parameters:
+  UseBedrock:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+    Description: >
+      true = Strands agent on Amazon Nova Lite builds the recipe (falls back
+      automatically if Bedrock fails); false = simple fallback extractor.
+
 # Settings shared by every Lambda function in this template.
 Globals:
   Function:
@@ -209,7 +219,12 @@ Resources:
     Properties:
       CodeUri: src/process/
       Handler: app.handler
-      Timeout: 30
+      # The Bedrock agent needs more time and memory than the other functions.
+      Timeout: 120
+      MemorySize: 512
+      Environment:
+        Variables:
+          USE_BEDROCK: !Ref UseBedrock
       Policies:
         - Statement:
             - Effect: Allow
@@ -221,6 +236,16 @@ Resources:
             - Effect: Allow
               Action: transcribe:GetTranscriptionJob
               Resource: !Sub arn:aws:transcribe:${AWS::Region}:${AWS::AccountId}:transcription-job/*
+            # Fallback extractor: Tamil -> English. (TranslateText can't be
+            # limited to a resource, so "*" is the only option.)
+            - Effect: Allow
+              Action: translate:TranslateText
+              Resource: "*"
+            # Bedrock agent: only Nova Lite, only in this region (no
+            # cross-Region inference profiles).
+            - Effect: Allow
+              Action: [bedrock:InvokeModel, bedrock:InvokeModelWithResponseStream]
+              Resource: !Sub arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.nova-lite-v1:0
       Events:
         TranscribeDone:
           Type: EventBridgeRule
