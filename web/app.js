@@ -484,7 +484,9 @@ function showCard(item) {
   for (const q of recipe.questions_for_cook || []) questions.append(el("li", "", q));
   show($("check"), (recipe.questions_for_cook || []).length > 0);
 
-  $("card-notes").textContent = recipe.notes || "";
+  // The API's notes describe how the card was made (for developers), so the
+  // family sees one plain line instead.
+  $("card-notes").textContent = "Amounts are starting guesses. Check them with the cook";
   show($("card"), true);
   show($("progress"), false);
   history.replaceState(null, "", `#recipe-${item.recipeId}`);
@@ -539,8 +541,6 @@ function markOpenRow() {
     row.classList.toggle("is-open", row.dataset.id === openRecipeId));
 }
 
-let listLoadedOnce = false;
-
 async function loadList() {
   const list = $("recipe-list");
   try {
@@ -549,10 +549,7 @@ async function loadList() {
     list.setAttribute("aria-busy", "false");
     show($("list-empty"), items.length === 0);
     $("family-count").textContent = items.length ? `${items.length} saved` : "";
-    // The rows pop in one after another, but only the first time.
-    list.classList.toggle("animate", !listLoadedOnce);
-    listLoadedOnce = true;
-    items.forEach((item, index) => {
+    items.forEach((item) => {
       const row = el("button", "recipe-row");
       row.type = "button";
       row.dataset.id = item.recipeId;
@@ -563,7 +560,6 @@ async function loadList() {
       row.append(meta, icon("chevron"));
       row.addEventListener("click", () => openRecipe(item.recipeId));
       const li = el("li");
-      li.style.setProperty("--i", Math.min(index, 10));
       li.append(row);
       list.append(li);
     });

@@ -32,7 +32,8 @@ fi
 # 3) Zip web/ so index.html sits at the top of the zip.
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
-(cd web && zip -qr "$WORK/web.zip" . -x '.DS_Store')
+# Skip macOS files and any scratch file whose name starts with "_".
+(cd web && zip -qr "$WORK/web.zip" . -x '.DS_Store' -x '_*')
 
 # 4) Ask Amplify for an upload link, upload the zip, start the deployment.
 read -r JOB_ID UPLOAD_URL < <(aws amplify create-deployment --region "$REGION" \
