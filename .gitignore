@@ -1,0 +1,35 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+
+# --- AWS SAM ---
+.aws-sam/
+samconfig.toml.bak
+packaged.yaml
+
+# --- Secrets (never commit) ---
+.env
+.env.*
+*.pem
+
+# --- macOS ---
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# --- Editors / local tool settings ---
+.vscode/
+.idea/
+.claude/settings.local.json
