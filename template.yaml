@@ -12,6 +12,10 @@ Globals:
       - arm64
     MemorySize: 128
     Timeout: 10
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref RecipesTable
+        BUCKET_NAME: !Sub andaaz-voicenotes-${AWS::AccountId}-${AWS::Region}
 
 Resources:
   # ---------------------------------------------------------------
@@ -23,6 +27,10 @@ Resources:
   VoiceNotesBucket:
     Type: AWS::S3::Bucket
     Properties:
+      # A fixed name, so function permissions can refer to the bucket
+      # without waiting for it (the bucket also points at the trigger
+      # function, and two resources can't each wait for the other).
+      BucketName: !Sub andaaz-voicenotes-${AWS::AccountId}-${AWS::Region}
       # Nobody on the internet can read the bucket directly.
       # The browser will use short-lived "presigned" links instead.
       PublicAccessBlockConfiguration:
@@ -90,6 +98,164 @@ Resources:
     Type: AWS::Logs::LogGroup
     Properties:
       LogGroupName: !Sub /aws/lambda/${HealthFunction}
+      RetentionInDays: 14
+
+  # ===============================================================
+  # Recipe API: three small functions, each with only the access it needs.
+  # ===============================================================
+
+  # POST /recipes -> save a new recipe, return an upload link for the audio.
+  CreateRecipeFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/api/
+      Handler: app.create_recipe
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:PutItem
+              Resource: !GetAtt RecipesTable.Arn
+            # Needed to sign the upload link for audio/ files only.
+            - Effect: Allow
+              Action: s3:PutObject
+              Resource: !Sub arn:aws:s3:::andaaz-voicenotes-${AWS::AccountId}-${AWS::Region}/audio/*
+      Events:
+        Create:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AndaazApi
+            Path: /recipes
+            Method: POST
+
+  # GET /recipes/{id} -> one recipe.
+  GetRecipeFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/api/
+      Handler: app.get_recipe
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource: !GetAtt RecipesTable.Arn
+      Events:
+        Get:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AndaazApi
+            Path: /recipes/{id}
+            Method: GET
+
+  # GET /recipes -> recent recipes.
+  ListRecipesFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/api/
+      Handler: app.list_recipes
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:Scan
+              Resource: !GetAtt RecipesTable.Arn
+      Events:
+        List:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AndaazApi
+            Path: /recipes
+            Method: GET
+
+  # ===============================================================
+  # Audio uploaded to audio/ -> start an Amazon Transcribe job.
+  # ===============================================================
+  TranscribeStartFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/transcribe_start/
+      Handler: app.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:UpdateItem]
+              Resource: !GetAtt RecipesTable.Arn
+            - Effect: Allow
+              Action: transcribe:StartTranscriptionJob
+              Resource: !Sub arn:aws:transcribe:${AWS::Region}:${AWS::AccountId}:transcription-job/*
+            # Transcribe reads the audio and writes the transcript using
+            # this function's permissions.
+            - Effect: Allow
+              Action: s3:GetObject
+              Resource: !Sub arn:aws:s3:::andaaz-voicenotes-${AWS::AccountId}-${AWS::Region}/audio/*
+            - Effect: Allow
+              Action: s3:PutObject
+              Resource: !Sub arn:aws:s3:::andaaz-voicenotes-${AWS::AccountId}-${AWS::Region}/transcripts/*
+      Events:
+        AudioUploaded:
+          Type: S3
+          Properties:
+            Bucket: !Ref VoiceNotesBucket
+            Events: s3:ObjectCreated:*
+            Filter:
+              S3Key:
+                Rules:
+                  - Name: prefix
+                    Value: audio/
+
+  # ===============================================================
+  # Transcribe job finished -> save the transcript (or the failure).
+  # ===============================================================
+  ProcessFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/process/
+      Handler: app.handler
+      Timeout: 30
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:UpdateItem]
+              Resource: !GetAtt RecipesTable.Arn
+            - Effect: Allow
+              Action: s3:GetObject
+              Resource: !Sub arn:aws:s3:::andaaz-voicenotes-${AWS::AccountId}-${AWS::Region}/transcripts/*
+            - Effect: Allow
+              Action: transcribe:GetTranscriptionJob
+              Resource: !Sub arn:aws:transcribe:${AWS::Region}:${AWS::AccountId}:transcription-job/*
+      Events:
+        TranscribeDone:
+          Type: EventBridgeRule
+          Properties:
+            Pattern:
+              source: [aws.transcribe]
+              detail-type: [Transcribe Job State Change]
+              detail:
+                TranscriptionJobStatus: [COMPLETED, FAILED]
+
+  # Keep each new function's logs for 14 days only.
+  CreateRecipeFunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${CreateRecipeFunction}
+      RetentionInDays: 14
+  GetRecipeFunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${GetRecipeFunction}
+      RetentionInDays: 14
+  ListRecipesFunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${ListRecipesFunction}
+      RetentionInDays: 14
+  TranscribeStartFunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${TranscribeStartFunction}
+      RetentionInDays: 14
+  ProcessFunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${ProcessFunction}
       RetentionInDays: 14
 
 Outputs:

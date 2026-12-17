@@ -164,6 +164,24 @@
       "Resource": "arn:aws:logs:ap-southeast-2:ACCOUNT_ID:log-group:/aws/lambda/andaaz-*"
     },
     {
+      "Sid": "EventBridgeRulesForOurStackOnly",
+      "Effect": "Allow",
+      "Action": [
+        "events:PutRule",
+        "events:DeleteRule",
+        "events:DescribeRule",
+        "events:EnableRule",
+        "events:DisableRule",
+        "events:PutTargets",
+        "events:RemoveTargets",
+        "events:ListTargetsByRule",
+        "events:TagResource",
+        "events:UntagResource",
+        "events:ListTagsForResource"
+      ],
+      "Resource": "arn:aws:events:ap-southeast-2:ACCOUNT_ID:rule/andaaz-*"
+    },
+    {
       "Sid": "ListLogGroupsCannotBeScoped",
       "Effect": "Allow",
       "Action": "logs:DescribeLogGroups",

@@ -33,3 +33,7 @@ packaged.yaml
 .vscode/
 .idea/
 .claude/settings.local.json
+
+# --- Voice recordings (private family audio; never commit) ---
+samples/*
+!samples/README.md

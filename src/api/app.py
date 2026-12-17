@@ -1,0 +1,153 @@
+"""HTTP API handlers for recipes.
+
+Three Lambda functions share this file, each with its own handler and its
+own (minimal) permissions in template.yaml:
+  POST /recipes       -> create_recipe
+  GET  /recipes/{id}  -> get_recipe
+  GET  /recipes       -> list_recipes
+"""
+
+import base64
+import json
+import os
+import uuid
+from datetime import datetime, timezone
+
+import boto3
+from botocore.config import Config
+
+TABLE_NAME = os.environ.get("TABLE_NAME", "Recipes")
+BUCKET_NAME = os.environ.get("BUCKET_NAME", "")
+REGION = os.environ.get("AWS_REGION", "ap-southeast-2")
+
+DEFAULT_LANGUAGE = "ta-IN"
+UPLOAD_URL_SECONDS = 15 * 60  # the upload link works for 15 minutes
+
+# File extension -> (MediaFormat for Transcribe, Content-Type for the upload).
+# Transcribe has no "opus" format: .opus files are Ogg containers, so we say "ogg".
+AUDIO_TYPES = {
+    "webm": ("webm", "audio/webm"),
+    "ogg": ("ogg", "audio/ogg"),
+    "opus": ("ogg", "audio/ogg"),
+    "m4a": ("m4a", "audio/mp4"),
+    "mp3": ("mp3", "audio/mpeg"),
+    "mp4": ("mp4", "audio/mp4"),
+    "wav": ("wav", "audio/wav"),
+    "flac": ("flac", "audio/flac"),
+    "amr": ("amr", "audio/amr"),
+}
+
+# AWS clients are created once per Lambda container and reused.
+# The S3 client uses the regional endpoint and SigV4 so presigned links
+# work straight away, even for a brand-new bucket.
+_table = boto3.resource("dynamodb", region_name=REGION).Table(TABLE_NAME)
+_s3 = boto3.client(
+    "s3",
+    region_name=REGION,
+    endpoint_url=f"https://s3.{REGION}.amazonaws.com",
+    config=Config(signature_version="s3v4"),
+)
+
+
+# ---------- small helpers (no AWS calls, easy to unit test) ----------
+
+def response(status_code, body):
+    """Build the reply API Gateway expects."""
+    return {
+        "statusCode": status_code,
+        "headers": {"Content-Type": "application/json"},
+        "body": json.dumps(body),
+    }
+
+
+def parse_body(event):
+    """Return the JSON request body as a dict ({} if missing or invalid)."""
+    raw = event.get("body") or "{}"
+    # API Gateway base64-encodes the body when the request has no text
+    # Content-Type (e.g. a plain `curl -d`), so decode it first.
+    if event.get("isBase64Encoded"):
+        raw = base64.b64decode(raw).decode("utf-8", errors="replace")
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def get_extension(body):
+    """Find the file type from "ext" (e.g. "m4a") or "fileName" (e.g. "amma.m4a")."""
+    ext = body.get("ext") or ""
+    if not ext and "." in (body.get("fileName") or ""):
+        ext = body["fileName"].rsplit(".", 1)[1]
+    return str(ext).lower().lstrip(".")
+
+
+def now_iso():
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+# ---------- handlers ----------
+
+def create_recipe(event, context):
+    """POST /recipes  body: {"title": "...", "ext": "m4a", "language": "ta-IN"}"""
+    body = parse_body(event)
+
+    ext = get_extension(body)
+    if ext not in AUDIO_TYPES:
+        allowed = ", ".join(AUDIO_TYPES)
+        return response(400, {"error": f"Unsupported file type '{ext}'. Use one of: {allowed}"})
+    media_format, content_type = AUDIO_TYPES[ext]
+
+    recipe_id = str(uuid.uuid4())
+    audio_key = f"audio/{recipe_id}.{ext}"
+
+    # Save the recipe first, so the S3 trigger can find it after the upload.
+    item = {
+        "recipeId": recipe_id,
+        "title": str(body.get("title") or "Untitled recipe"),
+        "language": str(body.get("language") or DEFAULT_LANGUAGE),
+        "status": "UPLOADING",
+        "audioKey": audio_key,
+        "mediaFormat": media_format,
+        "createdAt": now_iso(),
+    }
+    _table.put_item(Item=item)
+
+    # A short-lived link the browser can PUT the audio file to.
+    upload_url = _s3.generate_presigned_url(
+        "put_object",
+        Params={"Bucket": BUCKET_NAME, "Key": audio_key, "ContentType": content_type},
+        ExpiresIn=UPLOAD_URL_SECONDS,
+    )
+
+    return response(201, {
+        "recipeId": recipe_id,
+        "uploadUrl": upload_url,
+        # The upload must send exactly this header, because it is part of the signature.
+        "uploadHeaders": {"Content-Type": content_type},
+        "item": item,
+    })
+
+
+def get_recipe(event, context):
+    """GET /recipes/{id}"""
+    recipe_id = (event.get("pathParameters") or {}).get("id")
+    result = _table.get_item(Key={"recipeId": recipe_id})
+    if "Item" not in result:
+        return response(404, {"error": "Recipe not found"})
+    return response(200, result["Item"])
+
+
+def list_recipes(event, context):
+    """GET /recipes - newest first. A scan reads the whole table: fine for a hackathon."""
+    items = []
+    scan_args = {}
+    while True:
+        page = _table.scan(**scan_args)
+        items.extend(page.get("Items", []))
+        if "LastEvaluatedKey" not in page:
+            break
+        scan_args["ExclusiveStartKey"] = page["LastEvaluatedKey"]
+
+    items.sort(key=lambda i: i.get("createdAt", ""), reverse=True)
+    return response(200, {"items": items[:50]})
