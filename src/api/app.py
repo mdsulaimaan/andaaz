@@ -23,6 +23,7 @@ REGION = os.environ.get("AWS_REGION", "ap-southeast-2")
 
 DEFAULT_LANGUAGE = "ta-IN"
 UPLOAD_URL_SECONDS = 15 * 60  # the upload link works for 15 minutes
+AUDIO_URL_SECONDS = 60 * 60   # the playback link works for 1 hour
 
 # File extension -> (MediaFormat for Transcribe, Content-Type for the upload).
 # Transcribe has no "opus" format: .opus files are Ogg containers, so we say "ogg".
@@ -143,7 +144,16 @@ def get_recipe(event, context):
     result = _table.get_item(Key={"recipeId": recipe_id})
     if "Item" not in result:
         return response(404, {"error": "Recipe not found"})
-    return response(200, result["Item"])
+    item = result["Item"]
+
+    # A short-lived link so the page can play the cook's original voice note.
+    if item.get("audioKey") and item.get("status") != "UPLOADING":
+        item["audioUrl"] = _s3.generate_presigned_url(
+            "get_object",
+            Params={"Bucket": BUCKET_NAME, "Key": item["audioKey"]},
+            ExpiresIn=AUDIO_URL_SECONDS,
+        )
+    return response(200, item)
 
 
 def list_recipes(event, context):

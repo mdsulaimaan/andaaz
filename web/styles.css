@@ -1,0 +1,163 @@
+/* Andaaz - a Pongal-kitchen palette: banana leaf, rice flour, kumkum, turmeric, brass. */
+:root {
+  --leaf: #1E5B3A;        /* header band */
+  --leaf-dark: #14432A;
+  --rice: #FBFAF4;        /* page */
+  --kumkum: #A8182A;      /* main buttons */
+  --kumkum-dark: #86101F;
+  --turmeric: #E9A81B;    /* "check with the cook" only */
+  --turmeric-wash: #FDF1D2;
+  --brass: #8A6A22;       /* small details */
+  --ink: #1F2420;         /* text */
+  --line: #DCD8C8;
+
+  --display: "Baloo Thambi 2", "Mukta Malar", system-ui, sans-serif;
+  --body: "Mukta Malar", system-ui, sans-serif;
+  --radius: 14px;
+}
+
+* { box-sizing: border-box; }
+
+html { font-size: 112.5%; }          /* 18px base: easy to read on a phone */
+body {
+  margin: 0;
+  background: var(--rice);
+  color: var(--ink);
+  font-family: var(--body);
+  line-height: 1.6;
+}
+
+h1, h2, h3 { font-family: var(--display); line-height: 1.15; margin: 0; }
+h2 { font-size: 1.75rem; font-weight: 700; margin-bottom: 0.75rem; }
+h3 { font-size: 1.25rem; font-weight: 700; margin: 1.75rem 0 0.5rem; color: var(--leaf); }
+
+/* ---------- header with the kolam ---------- */
+.masthead { background: var(--leaf); color: var(--rice); }
+.masthead-inner {
+  max-width: 40rem; margin: 0 auto; padding: 2rem 1.25rem 1.75rem;
+  display: grid; grid-template-columns: 1fr auto; gap: 1rem; align-items: center;
+}
+.masthead h1 { font-size: 3rem; font-weight: 700; letter-spacing: 0.01em; }
+.tagline { margin: 0.25rem 0 0; font-size: 1.1rem; max-width: 24rem; color: #E8EFE6; }
+
+.kolam { width: 7.5rem; height: 7.5rem; }
+.kolam .pulli { fill: var(--rice); }
+.kolam .line {
+  fill: none; stroke: var(--rice); stroke-width: 2.2; stroke-linecap: round;
+  stroke-dasharray: 1; stroke-dashoffset: 1;
+  animation: draw 2.4s ease-out forwards;
+}
+@keyframes draw { to { stroke-dashoffset: 0; } }
+
+/* ---------- layout ---------- */
+main { max-width: 40rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+.panel, .card { padding: 1.5rem 0; border-bottom: 1px solid var(--line); }
+
+.field { display: block; margin-bottom: 1.25rem; }
+.field span { display: block; font-weight: 600; margin-bottom: 0.25rem; }
+.field input {
+  width: 100%; font: inherit; font-size: 1.15rem; padding: 0.8rem 1rem;
+  border: 2px solid var(--line); border-radius: var(--radius); background: #fff; color: var(--ink);
+}
+
+.choices { display: grid; gap: 0.85rem; }
+.hint { color: #59604F; font-size: 1rem; margin: 0.75rem 0 0; }
+
+/* ---------- buttons: big and easy to press ---------- */
+.big-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem;
+  width: 100%; min-height: 4rem; padding: 0.75rem 1.25rem;
+  font-family: var(--display); font-size: 1.35rem; font-weight: 700;
+  color: var(--leaf); background: #fff;
+  border: 2px solid var(--leaf); border-radius: var(--radius);
+  cursor: pointer;
+}
+.big-button:hover { background: #EEF4EC; }
+.big-button.primary { color: #fff; background: var(--kumkum); border-color: var(--kumkum); }
+.big-button.primary:hover { background: var(--kumkum-dark); }
+.big-button:disabled { opacity: 0.55; cursor: wait; }
+.text-button {
+  margin-top: 0.5rem; padding: 0.5rem; font: inherit; font-size: 1.05rem;
+  background: none; border: none; color: var(--ink); text-decoration: underline; cursor: pointer;
+}
+:focus-visible { outline: 3px solid var(--turmeric); outline-offset: 3px; }
+
+.dot { width: 0.8rem; height: 0.8rem; border-radius: 50%; background: currentColor; display: inline-block; }
+.dot.live { background: var(--kumkum); animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.3; } }
+
+.recorder { margin-top: 1.25rem; padding: 1.25rem; border: 2px solid var(--kumkum); border-radius: var(--radius); background: #fff; }
+.recording-line { margin: 0 0 1rem; font-size: 1.3rem; font-weight: 600; display: flex; align-items: center; gap: 0.6rem; }
+.timer { font-family: var(--display); font-size: 1.6rem; font-variant-numeric: tabular-nums; margin-left: auto; }
+
+.error { color: var(--kumkum-dark); font-weight: 600; background: #FBE9EA; padding: 0.75rem 1rem; border-radius: var(--radius); }
+
+/* ---------- progress: a line of stages ---------- */
+.stages { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.stages li {
+  position: relative; padding: 0.5rem 0 0.5rem 2.25rem; font-size: 1.2rem; color: #8B8F84;
+}
+.stages li::before {
+  content: ""; position: absolute; left: 0.35rem; top: 50%; width: 1.1rem; height: 1.1rem;
+  transform: translateY(-50%); border-radius: 50%; border: 2px solid currentColor;
+}
+.stages li.done { color: var(--leaf); }
+.stages li.done::before { background: var(--leaf); border-color: var(--leaf); }
+.stages li.current { color: var(--ink); font-weight: 600; }
+.stages li.current::before { border-color: var(--kumkum); background: var(--kumkum); animation: pulse 1.2s ease-in-out infinite; }
+
+/* ---------- the recipe card ---------- */
+.card h2 { font-size: 2.1rem; color: var(--kumkum); }
+.card-meta { margin: 0; color: var(--brass); font-weight: 600; }
+.voice audio { width: 100%; }
+
+.table-wrap { overflow-x: auto; }
+.ingredients { width: 100%; border-collapse: collapse; font-size: 1.05rem; }
+.ingredients th { text-align: left; font-weight: 600; color: var(--brass); border-bottom: 2px solid var(--line); padding: 0.4rem 0.5rem; }
+.ingredients td { vertical-align: top; padding: 0.7rem 0.5rem; border-bottom: 1px solid var(--line); }
+.ingredients .en { display: block; font-weight: 600; font-size: 1.15rem; }
+.ingredients .ta { display: block; color: #4C5245; }
+.ingredients .said { font-size: 1.15rem; }
+.ingredients .metric { display: block; color: #59604F; font-size: 0.95rem; }
+.ingredients tr.low td:first-child { box-shadow: inset 4px 0 0 var(--turmeric); padding-left: 0.85rem; }
+.ingredients .ask { color: var(--brass); font-weight: 600; }
+
+.steps { padding-left: 1.6rem; margin: 0; }
+.steps li { margin-bottom: 1rem; font-size: 1.15rem; padding-left: 0.25rem; }
+.steps li::marker { font-family: var(--display); font-weight: 700; color: var(--kumkum); }
+.steps .ta { display: block; margin-top: 0.2rem; font-size: 1rem; color: #4C5245; }
+
+.check {
+  margin-top: 1.75rem; padding: 1.25rem 1.25rem 1rem;
+  background: var(--turmeric-wash); border: 2px solid var(--turmeric); border-radius: var(--radius);
+}
+.check h3 { margin-top: 0; color: var(--ink); }
+.check ul { margin: 0; padding-left: 1.25rem; }
+.check li { margin-bottom: 0.4rem; font-size: 1.1rem; }
+
+.notes { font-size: 0.95rem; color: #59604F; margin: 1.5rem 0; }
+
+/* ---------- the family's recipes ---------- */
+.recipe-list { list-style: none; margin: 0; padding: 0; }
+.recipe-list button {
+  width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 1rem; align-items: baseline;
+  text-align: left; font: inherit; color: inherit; background: none; cursor: pointer;
+  padding: 0.9rem 0.25rem; border: none; border-bottom: 1px solid var(--line);
+}
+.recipe-list button:hover .recipe-name { color: var(--kumkum); }
+.recipe-name { font-family: var(--display); font-size: 1.3rem; font-weight: 700; }
+.recipe-date { color: #59604F; font-size: 0.95rem; }
+.recipe-status { grid-column: 1 / -1; font-size: 0.95rem; color: var(--brass); }
+
+.footer { max-width: 40rem; margin: 0 auto; padding: 0 1.25rem 2.5rem; font-size: 0.95rem; color: #59604F; }
+
+[hidden] { display: none !important; }
+
+@media (min-width: 34rem) {
+  .choices { grid-template-columns: 1fr 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kolam .line { animation: none; stroke-dashoffset: 0; }
+  .dot.live, .stages li.current::before { animation: none; }
+}

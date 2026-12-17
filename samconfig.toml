@@ -24,4 +24,5 @@ fail_on_empty_changeset = false
 # THE switch: "UseBedrock=true" = hybrid (Bedrock writes clearer English steps);
 # "UseBedrock=false" = plain Amazon Translate steps. Ingredients/amounts are
 # rule-based either way.
-parameter_overrides = "UseBedrock=true"
+# WebOrigin: the only site allowed to use the API and S3 audio (CORS).
+parameter_overrides = "UseBedrock=true WebOrigin=https://main.d1t6nwurdx18g7.amplifyapp.com"

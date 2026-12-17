@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Andaaz - the family's recipes, by feel</title>
+  <meta name="description" content="Record how the family cook makes a dish, in Tamil, and get a recipe card with real measurements.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+Thambi+2:wght@500;700&family=Mukta+Malar:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div>
+        <h1>Andaaz</h1>
+        <p class="tagline">Record the family cook at the stove. Keep their voice, and get the recipe with real measurements.</p>
+      </div>
+      <!-- The kolam is drawn by app.js -->
+      <svg id="kolam" class="kolam" viewBox="-10 -10 120 120" aria-hidden="true"></svg>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. Start: name the dish, then record or upload -->
+    <section id="start" class="panel" aria-labelledby="start-heading">
+      <h2 id="start-heading">What are we cooking?</h2>
+      <label class="field">
+        <span>Dish name (optional)</span>
+        <input id="title" type="text" placeholder="Paati's sakkarai pongal" maxlength="80" autocomplete="off">
+      </label>
+
+      <div class="choices">
+        <button id="record-btn" class="big-button primary" type="button">
+          <span class="dot" aria-hidden="true"></span> Record a recipe
+        </button>
+        <button id="upload-btn" class="big-button" type="button">Upload a voice note</button>
+        <input id="file-input" type="file" hidden
+               accept="audio/*,.opus,.ogg,.m4a,.mp3,.mp4,.wav,.flac,.amr,.webm">
+      </div>
+      <p class="hint">Ask the cook to talk in Tamil, the way they would teach you at the stove. A saved WhatsApp voice note works too.</p>
+
+      <!-- Shown while recording -->
+      <div id="recorder" class="recorder" hidden>
+        <p class="recording-line"><span class="dot live" aria-hidden="true"></span> Recording <span id="timer" class="timer">0:00</span></p>
+        <button id="stop-btn" class="big-button primary" type="button">Stop and send</button>
+        <button id="cancel-btn" class="text-button" type="button">Cancel</button>
+      </div>
+
+      <p id="start-error" class="error" role="alert" hidden></p>
+    </section>
+
+    <!-- 2. Progress while the recipe is being made -->
+    <section id="progress" class="panel" hidden aria-live="polite" aria-labelledby="progress-heading">
+      <h2 id="progress-heading">Making the recipe card</h2>
+      <ol class="stages">
+        <li data-stage="UPLOADING">Uploading</li>
+        <li data-stage="TRANSCRIBING">Listening in Tamil</li>
+        <li data-stage="TRANSCRIBED">Writing the recipe</li>
+        <li data-stage="READY">Ready</li>
+      </ol>
+      <p id="progress-error" class="error" role="alert" hidden></p>
+    </section>
+
+    <!-- 3. The recipe card -->
+    <article id="card" class="card" hidden aria-labelledby="card-title">
+      <h2 id="card-title"></h2>
+      <p id="card-meta" class="card-meta"></p>
+
+      <div id="voice" class="voice" hidden>
+        <h3>The cook's voice note</h3>
+        <audio id="voice-audio" controls preload="none"></audio>
+      </div>
+
+      <h3>Ingredients</h3>
+      <div class="table-wrap">
+        <table class="ingredients">
+          <thead>
+            <tr><th scope="col">Ingredient</th><th scope="col">The cook said</th><th scope="col">Measured</th></tr>
+          </thead>
+          <tbody id="ingredient-rows"></tbody>
+        </table>
+      </div>
+
+      <h3>Method</h3>
+      <ol id="steps" class="steps"></ol>
+
+      <aside id="check" class="check" hidden aria-labelledby="check-heading">
+        <h3 id="check-heading">Check with the cook</h3>
+        <ul id="questions"></ul>
+      </aside>
+
+      <p id="card-notes" class="notes"></p>
+      <button id="new-btn" class="big-button" type="button">Record another recipe</button>
+    </article>
+
+    <!-- 4. Saved family recipes -->
+    <section class="panel family" aria-labelledby="family-heading">
+      <h2 id="family-heading">The family's recipes</h2>
+      <ul id="recipe-list" class="recipe-list"></ul>
+      <p id="list-empty" class="hint" hidden>No recipes yet. Record the first one above.</p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Amounts are starting guesses until the family measures the real glass, ladle and spoon.</p>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

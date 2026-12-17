@@ -11,8 +11,15 @@ Parameters:
     Default: "false"
     AllowedValues: ["true", "false"]
     Description: >
-      true = Strands agent on Amazon Nova Lite builds the recipe (falls back
-      automatically if Bedrock fails); false = simple fallback extractor.
+      true = hybrid: rules decide ingredients and amounts, the Strands agent
+      on Amazon Nova Lite writes clearer English steps (checked, with
+      automatic fallback); false = plain Amazon Translate steps.
+  WebOrigin:
+    Type: String
+    Default: "*"
+    Description: >
+      The only web address allowed to call the API and upload/play audio
+      (CORS), e.g. https://main.xxxx.amplifyapp.com. "*" allows any site.
 
 # Settings shared by every Lambda function in this template.
 Globals:
@@ -49,12 +56,11 @@ Resources:
         IgnorePublicAcls: true
         RestrictPublicBuckets: true
       # Lets the web page upload (PUT) and play back (GET) audio
-      # through presigned links. Any origin for now; we will lock
-      # this to the Amplify domain later.
+      # through presigned links, only from the WebOrigin site.
       CorsConfiguration:
         CorsRules:
           - AllowedMethods: [PUT, GET]
-            AllowedOrigins: ["*"]
+            AllowedOrigins: [!Ref WebOrigin]
             AllowedHeaders: ["*"]
             ExposedHeaders: [ETag]
             MaxAge: 3000
@@ -83,9 +89,9 @@ Resources:
     Type: AWS::Serverless::HttpApi
     Properties:
       CorsConfiguration:
-        AllowOrigins: ["*"]
-        AllowMethods: [GET, POST, PUT, OPTIONS]
-        AllowHeaders: ["*"]
+        AllowOrigins: [!Ref WebOrigin]
+        AllowMethods: [GET, POST, OPTIONS]
+        AllowHeaders: [content-type]
 
   # ---------------------------------------------------------------
   # GET /health -> {"ok": true}. Proves the API and Lambda work.
@@ -148,6 +154,10 @@ Resources:
             - Effect: Allow
               Action: dynamodb:GetItem
               Resource: !GetAtt RecipesTable.Arn
+            # Needed to sign the playback link for audio/ files only.
+            - Effect: Allow
+              Action: s3:GetObject
+              Resource: !Sub arn:aws:s3:::andaaz-voicenotes-${AWS::AccountId}-${AWS::Region}/audio/*
       Events:
         Get:
           Type: HttpApi

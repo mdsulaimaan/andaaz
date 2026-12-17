@@ -46,6 +46,11 @@ Hackathon theme: make winter easier or bring festive cheer (festive family cooki
   `permissions-policy.json`, **show me the change first**, then apply it with
   `infra/deployer/create_deployer_role.sh`.
 
+- The web page (`web/`) is hosted on AWS Amplify Hosting (no Git). Redeploy it
+  with `./scripts/deploy_web.sh`, which uses my normal `aws login` session.
+  Live at https://main.d1t6nwurdx18g7.amplifyapp.com
+- CORS (API and S3) allows only that address, via `WebOrigin` in `samconfig.toml`.
+
 ### Bedrock
 - Model: `amazon.nova-lite-v1:0` in ap-southeast-2, called in-region (plain model ID, no prefix).
 - Bedrock access may still be blocked on the account, so the app must keep working without it.
