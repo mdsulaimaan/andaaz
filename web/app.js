@@ -539,6 +539,8 @@ function markOpenRow() {
     row.classList.toggle("is-open", row.dataset.id === openRecipeId));
 }
 
+let listLoadedOnce = false;
+
 async function loadList() {
   const list = $("recipe-list");
   try {
@@ -547,7 +549,10 @@ async function loadList() {
     list.setAttribute("aria-busy", "false");
     show($("list-empty"), items.length === 0);
     $("family-count").textContent = items.length ? `${items.length} saved` : "";
-    for (const item of items) {
+    // The rows pop in one after another, but only the first time.
+    list.classList.toggle("animate", !listLoadedOnce);
+    listLoadedOnce = true;
+    items.forEach((item, index) => {
       const row = el("button", "recipe-row");
       row.type = "button";
       row.dataset.id = item.recipeId;
@@ -558,9 +563,10 @@ async function loadList() {
       row.append(meta, icon("chevron"));
       row.addEventListener("click", () => openRecipe(item.recipeId));
       const li = el("li");
+      li.style.setProperty("--i", Math.min(index, 10));
       li.append(row);
       list.append(li);
-    }
+    });
     markOpenRow();
   } catch (error) {
     list.setAttribute("aria-busy", "false");
