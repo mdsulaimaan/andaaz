@@ -36,6 +36,16 @@ Hackathon theme: make winter easier or bring festive cheer (festive family cooki
 - One AWS SAM template (`template.yaml`) for all infrastructure. SAM CLI 1.175 is installed.
 - Lambda functions use **Python 3.12** on **arm64**.
 
+### Deploying
+- Plain `aws login` credentials fail on any template with the SAM transform
+  ("security token included in the request is invalid").
+- So SAM deploys through the IAM role `andaaz-deployer`, via the `andaaz` profile
+  (already set in `samconfig.toml`). Its trust policy allows only my login.
+- Its permissions are least-privilege and live in `infra/deployer/`. When a new
+  AWS service or resource type is added to the template, extend
+  `permissions-policy.json`, **show me the change first**, then apply it with
+  `infra/deployer/create_deployer_role.sh`.
+
 ### Bedrock
 - Model: `amazon.nova-lite-v1:0` in ap-southeast-2, called in-region (plain model ID, no prefix).
 - Bedrock access may still be blocked on the account, so the app must keep working without it.
