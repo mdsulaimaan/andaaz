@@ -100,6 +100,9 @@
       <header class="card-head">
         <p class="card-kicker"><span class="chip chip-ready">Ready</span> <span id="card-meta"></span></p>
         <h2 id="card-title"></h2>
+        <button id="link-btn" class="link-button" type="button">
+          <svg><use href="#i-share"/></svg> Copy link to this recipe
+        </button>
         <div id="voice" class="voice" hidden>
           <audio id="voice-audio" controls preload="none" aria-label="The cook's voice note"></audio>
         </div>
@@ -143,7 +146,7 @@
       <ul id="recipe-list" class="recipe-list" aria-busy="true">
         <li class="skeleton"></li><li class="skeleton"></li><li class="skeleton"></li>
       </ul>
-      <p id="list-empty" class="hint" hidden>No recipes yet. Record the first one above.</p>
+      <p id="list-empty" class="hint" hidden>No recipes on this phone yet. Record one above, or open a recipe link someone in the family sent you.</p>
     </section>
   </main>
 

@@ -13,9 +13,13 @@ import boto3
 TABLE_NAME = os.environ.get("TABLE_NAME", "Recipes")
 REGION = os.environ.get("AWS_REGION", "ap-southeast-2")
 DEFAULT_LANGUAGE = "ta-IN"
+# Transcribe is paid by the minute, so very large files are refused.
+# 20 MB is far more than a 10-minute phone recording needs.
+MAX_AUDIO_BYTES = 20 * 1024 * 1024
 
 _table = boto3.resource("dynamodb", region_name=REGION).Table(TABLE_NAME)
 _transcribe = boto3.client("transcribe", region_name=REGION)
+_s3 = boto3.client("s3", region_name=REGION)
 
 
 def recipe_id_from_key(key):
@@ -34,6 +38,16 @@ def handler(event, context):
         item = _table.get_item(Key={"recipeId": recipe_id}).get("Item")
         if item is None:
             print(f"No recipe for {key}; ignoring")
+            continue
+
+        # The S3 event already says how big the file is: refuse big ones
+        # before Transcribe is started, and delete them so they cost nothing.
+        size = record["s3"]["object"].get("size", 0)
+        if size > MAX_AUDIO_BYTES:
+            print(f"{key} is {size} bytes, over the {MAX_AUDIO_BYTES} limit; refused")
+            _s3.delete_object(Bucket=bucket, Key=key)
+            set_status(recipe_id, "FAILED",
+                       failureReason="The voice note is bigger than 20 MB. Please send a shorter one")
             continue
 
         try:

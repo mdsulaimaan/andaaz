@@ -7,6 +7,9 @@ const API = window.ANDAAZ_CONFIG.apiUrl;
 const POLL_MS = 3000;                 // check progress every 3 seconds
 const GIVE_UP_MS = 6 * 60 * 1000;     // stop checking after 6 minutes
 const MAX_RECORDING_SECONDS = 10 * 60;
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;   // the server refuses bigger files
+const SAVED_KEY = "andaaz-recipes";          // recipe IDs this browser knows
+const MAX_SAVED = 50;
 
 // The file types the API accepts.
 const ALLOWED = ["webm", "ogg", "opus", "m4a", "mp3", "mp4", "wav", "flac", "amr"];
@@ -263,6 +266,10 @@ function useFile(file) {
     showStartError(`That file type (.${ext}) isn't supported. Use one of: ${ALLOWED.join(", ")}.`);
     return;
   }
+  if (file.size > MAX_UPLOAD_BYTES) {
+    showStartError("That voice note is bigger than 20 MB. Please choose a shorter one.");
+    return;
+  }
   sendRecipe(file, ext);
 }
 
@@ -301,6 +308,7 @@ async function sendRecipe(audio, ext) {
       method: "PUT", headers: created.uploadHeaders, body: audio,
     });
     if (!upload.ok) throw new Error(`The upload failed (${upload.status}). Check the connection and try again.`);
+    rememberRecipe(created.recipeId);
     followProgress(created.recipeId);
     loadList();
   } catch (error) {
@@ -524,6 +532,8 @@ async function shareQuestions() {
 async function openRecipe(recipeId) {
   try {
     const item = await api(`/recipes/${recipeId}`);
+    // A recipe opened from a shared link joins this browser's list.
+    if (rememberRecipe(item.recipeId)) loadList();
     if (item.status === "READY") showCard(item);
     else if (item.status === "FAILED") showProgressError(item.failureReason || "This recording couldn't be turned into a recipe.");
     else { showProgress(item.status); startProgressClock(); followProgress(recipeId); }
@@ -533,6 +543,48 @@ async function openRecipe(recipeId) {
 }
 
 // ---------- the family's recipes ----------
+// There is no sign-in: each browser keeps the IDs of the recipes it made or
+// opened from a link, and asks the API for just those. A recipe's link
+// (#recipe-<id>) is how it is shared with the rest of the family.
+
+function savedRecipeIds() {
+  try {
+    const ids = JSON.parse(localStorage.getItem(SAVED_KEY));
+    return Array.isArray(ids) ? ids.filter((id) => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Put an ID at the front of the saved list. True if it was new. */
+function rememberRecipe(id) {
+  const ids = savedRecipeIds();
+  const isNew = !ids.includes(id);
+  const updated = [id, ...ids.filter((saved) => saved !== id)].slice(0, MAX_SAVED);
+  try { localStorage.setItem(SAVED_KEY, JSON.stringify(updated)); } catch { /* private mode */ }
+  return isNew;
+}
+
+function recipeLink(id) {
+  return `${location.origin}${location.pathname}#recipe-${id}`;
+}
+
+/** Share the open recipe's link: the phone's share sheet, or copy it. */
+async function shareRecipeLink() {
+  if (!openRecipeId) return;
+  const url = recipeLink(openRecipeId);
+  const title = $("card-title").textContent;
+  if (navigator.share) {
+    try { await navigator.share({ title, url }); return; }
+    catch (error) { if (error.name === "AbortError") return; }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    toast("Link copied. Anyone with this link can open the recipe.");
+  } catch {
+    toast("Couldn't copy the link on this browser.");
+  }
+}
 
 const CHIP_CLASS = { READY: "chip-ready", FAILED: "chip-failed" };
 
@@ -544,7 +596,10 @@ function markOpenRow() {
 async function loadList() {
   const list = $("recipe-list");
   try {
-    const { items } = await api("/recipes");
+    const ids = savedRecipeIds();
+    const { items } = ids.length
+      ? await api(`/recipes?ids=${ids.map(encodeURIComponent).join(",")}`)
+      : { items: [] };
     list.replaceChildren();
     list.setAttribute("aria-busy", "false");
     show($("list-empty"), items.length === 0);
@@ -584,6 +639,7 @@ $("file-input").addEventListener("change", (event) => {
   useFile(file);
 });
 $("share-btn").addEventListener("click", shareQuestions);
+$("link-btn").addEventListener("click", shareRecipeLink);
 $("new-btn").addEventListener("click", () => {
   show($("card"), false);
   openRecipeId = null;
@@ -594,5 +650,10 @@ $("new-btn").addEventListener("click", () => {
   $("title").focus({ preventScroll: true });
 });
 loadList();
-const linked = location.hash.match(/^#recipe-([\w-]+)$/);
-if (linked) openRecipe(linked[1]);
+// Open a shared #recipe-<id> link, on load and when a link is pasted later.
+function openLinkedRecipe() {
+  const linked = location.hash.match(/^#recipe-([\w-]+)$/);
+  if (linked && linked[1] !== openRecipeId) openRecipe(linked[1]);
+}
+openLinkedRecipe();
+window.addEventListener("hashchange", openLinkedRecipe);

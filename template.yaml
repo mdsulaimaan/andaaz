@@ -92,6 +92,12 @@ Resources:
         AllowOrigins: [!Ref WebOrigin]
         AllowMethods: [GET, POST, OPTIONS]
         AllowHeaders: [content-type]
+      # Throttling for every route: at most 5 requests a second on average,
+      # bursts of 10. Enough for a family, and it slows down scripted abuse.
+      # (The daily limit in create_recipe is what caps the AWS costs.)
+      DefaultRouteSettings:
+        ThrottlingRateLimit: 5
+        ThrottlingBurstLimit: 10
 
   # ---------------------------------------------------------------
   # GET /health -> {"ok": true}. Proves the API and Lambda work.
@@ -128,8 +134,9 @@ Resources:
       Handler: app.create_recipe
       Policies:
         - Statement:
+            # PutItem saves the recipe; UpdateItem raises the daily counter.
             - Effect: Allow
-              Action: dynamodb:PutItem
+              Action: [dynamodb:PutItem, dynamodb:UpdateItem]
               Resource: !GetAtt RecipesTable.Arn
             # Needed to sign the upload link for audio/ files only.
             - Effect: Allow
@@ -166,7 +173,8 @@ Resources:
             Path: /recipes/{id}
             Method: GET
 
-  # GET /recipes -> recent recipes.
+  # GET /recipes?ids=a,b,c -> summaries of the recipes this browser knows.
+  # It reads only the IDs asked for (no Scan), so nobody can list every recipe.
   ListRecipesFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -175,7 +183,7 @@ Resources:
       Policies:
         - Statement:
             - Effect: Allow
-              Action: dynamodb:Scan
+              Action: dynamodb:BatchGetItem
               Resource: !GetAtt RecipesTable.Arn
       Events:
         List:
@@ -209,6 +217,10 @@ Resources:
             - Effect: Allow
               Action: s3:PutObject
               Resource: !Sub arn:aws:s3:::andaaz-voicenotes-${AWS::AccountId}-${AWS::Region}/transcripts/*
+            # Deletes uploads over 20 MB instead of transcribing them.
+            - Effect: Allow
+              Action: s3:DeleteObject
+              Resource: !Sub arn:aws:s3:::andaaz-voicenotes-${AWS::AccountId}-${AWS::Region}/audio/*
       Events:
         AudioUploaded:
           Type: S3
