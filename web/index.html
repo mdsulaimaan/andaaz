@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1E5B3A">
   <title>Andaaz - the family's recipes, by feel</title>
   <meta name="description" content="Record how the family cook makes a dish, in Tamil, and get a recipe card with real measurements.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,94 +12,137 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <!-- Small icons, drawn once and reused with <use> -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm6-3a6 6 0 0 1-12 0M12 18v3m-3 0h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M4 12v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6M16 7l-4-4-4 4m4-4v12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </svg>
+
   <header class="masthead">
     <div class="masthead-inner">
-      <div>
+      <div class="masthead-text">
         <h1>Andaaz</h1>
         <p class="tagline">Record the family cook at the stove. Keep their voice, and get the recipe with real measurements.</p>
       </div>
-      <!-- The kolam is drawn by app.js -->
-      <svg id="kolam" class="kolam" viewBox="-10 -10 120 120" aria-hidden="true"></svg>
+      <!-- A sikku kolam: one unbroken line around the dots. Drawn by app.js;
+           while recording, the dots move with the cook's voice. -->
+      <svg id="kolam" class="kolam" aria-hidden="true"></svg>
     </div>
   </header>
 
   <main>
     <!-- 1. Start: name the dish, then record or upload -->
-    <section id="start" class="panel" aria-labelledby="start-heading">
+    <section id="start" class="start" aria-labelledby="start-heading">
       <h2 id="start-heading">What are we cooking?</h2>
       <label class="field">
         <span>Dish name (optional)</span>
         <input id="title" type="text" placeholder="Paati's sakkarai pongal" maxlength="80" autocomplete="off">
       </label>
 
-      <div class="choices">
-        <button id="record-btn" class="big-button primary" type="button">
-          <span class="dot" aria-hidden="true"></span> Record a recipe
+      <div id="choices" class="choices">
+        <button id="record-btn" class="choice choice-record" type="button">
+          <span class="choice-icon"><svg><use href="#i-mic"/></svg></span>
+          <span class="choice-text">
+            <span class="choice-title">Record a recipe</span>
+            <span class="choice-sub">Talk in Tamil while you cook</span>
+          </span>
         </button>
-        <button id="upload-btn" class="big-button" type="button">Upload a voice note</button>
+        <button id="upload-btn" class="choice choice-upload" type="button">
+          <span class="choice-icon"><svg><use href="#i-upload"/></svg></span>
+          <span class="choice-text">
+            <span class="choice-title">Upload a voice note</span>
+            <span class="choice-sub">A saved WhatsApp note works too</span>
+          </span>
+        </button>
         <input id="file-input" type="file" hidden
                accept="audio/*,.opus,.ogg,.m4a,.mp3,.mp4,.wav,.flac,.amr,.webm">
       </div>
-      <p class="hint">Ask the cook to talk in Tamil, the way they would teach you at the stove. A saved WhatsApp voice note works too.</p>
+      <p class="hint">Ask the cook to talk the way they would teach you at the stove: what goes in, how much, and for how long.</p>
 
       <!-- Shown while recording -->
       <div id="recorder" class="recorder" hidden>
-        <p class="recording-line"><span class="dot live" aria-hidden="true"></span> Recording <span id="timer" class="timer">0:00</span></p>
-        <button id="stop-btn" class="big-button primary" type="button">Stop and send</button>
-        <button id="cancel-btn" class="text-button" type="button">Cancel</button>
+        <div class="recorder-top">
+          <span class="rec-badge"><span class="rec-dot" aria-hidden="true"></span> Recording</span>
+          <span id="timer" class="timer" aria-live="off">0:00</span>
+        </div>
+        <div id="meter" class="meter" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <p class="recorder-hint">Speak close to the phone. Stop when the dish is done.</p>
+        <button id="stop-btn" class="stop-button" type="button">
+          <svg><use href="#i-stop"/></svg> Stop and send
+        </button>
+        <button id="cancel-btn" class="text-button" type="button">Cancel recording</button>
       </div>
 
       <p id="start-error" class="error" role="alert" hidden></p>
     </section>
 
     <!-- 2. Progress while the recipe is being made -->
-    <section id="progress" class="panel" hidden aria-live="polite" aria-labelledby="progress-heading">
+    <section id="progress" class="progress" hidden aria-live="polite" aria-labelledby="progress-heading">
       <h2 id="progress-heading">Making the recipe card</h2>
-      <ol class="stages">
-        <li data-stage="UPLOADING">Uploading</li>
-        <li data-stage="TRANSCRIBING">Listening in Tamil</li>
-        <li data-stage="TRANSCRIBED">Writing the recipe</li>
-        <li data-stage="READY">Ready</li>
+      <ol class="tracker" style="--done: 0">
+        <li data-stage="UPLOADING"><span class="node"><svg><use href="#i-check"/></svg></span><span class="label">Uploading</span></li>
+        <li data-stage="TRANSCRIBING"><span class="node"><svg><use href="#i-check"/></svg></span><span class="label">Listening</span></li>
+        <li data-stage="TRANSCRIBED"><span class="node"><svg><use href="#i-check"/></svg></span><span class="label">Writing</span></li>
+        <li data-stage="READY"><span class="node"><svg><use href="#i-check"/></svg></span><span class="label">Ready</span></li>
       </ol>
+      <p class="progress-now"><span id="progress-text">Uploading</span> <span id="progress-time" class="progress-time"></span></p>
       <p id="progress-error" class="error" role="alert" hidden></p>
     </section>
 
     <!-- 3. The recipe card -->
     <article id="card" class="card" hidden aria-labelledby="card-title">
-      <h2 id="card-title"></h2>
-      <p id="card-meta" class="card-meta"></p>
+      <header class="card-head">
+        <p class="card-kicker"><span class="chip chip-ready">Ready</span> <span id="card-meta"></span></p>
+        <h2 id="card-title"></h2>
+        <div id="voice" class="voice" hidden>
+          <audio id="voice-audio" controls preload="none" aria-label="The cook's voice note"></audio>
+        </div>
+      </header>
 
-      <div id="voice" class="voice" hidden>
-        <h3>The cook's voice note</h3>
-        <audio id="voice-audio" controls preload="none"></audio>
-      </div>
+      <section class="card-section" aria-labelledby="ing-heading">
+        <div class="section-head">
+          <h3 id="ing-heading">Ingredients</h3>
+          <span id="ing-count" class="count"></span>
+        </div>
+        <p class="tick-hint">Tap an ingredient when it's in the pot.</p>
+        <ul id="ingredients" class="ingredients"></ul>
+      </section>
 
-      <h3>Ingredients</h3>
-      <div class="table-wrap">
-        <table class="ingredients">
-          <thead>
-            <tr><th scope="col">Ingredient</th><th scope="col">The cook said</th><th scope="col">Measured</th></tr>
-          </thead>
-          <tbody id="ingredient-rows"></tbody>
-        </table>
-      </div>
-
-      <h3>Method</h3>
-      <ol id="steps" class="steps"></ol>
+      <section class="card-section" aria-labelledby="steps-heading">
+        <div class="section-head">
+          <h3 id="steps-heading">Method</h3>
+          <span id="steps-count" class="count"></span>
+        </div>
+        <ol id="steps" class="steps"></ol>
+      </section>
 
       <aside id="check" class="check" hidden aria-labelledby="check-heading">
         <h3 id="check-heading">Check with the cook</h3>
         <ul id="questions"></ul>
+        <button id="share-btn" class="share-button" type="button">
+          <svg><use href="#i-share"/></svg> Send to the cook
+        </button>
       </aside>
 
       <p id="card-notes" class="notes"></p>
-      <button id="new-btn" class="big-button" type="button">Record another recipe</button>
+      <button id="new-btn" class="ghost-button" type="button">Record another recipe</button>
     </article>
 
     <!-- 4. Saved family recipes -->
-    <section class="panel family" aria-labelledby="family-heading">
-      <h2 id="family-heading">The family's recipes</h2>
-      <ul id="recipe-list" class="recipe-list"></ul>
+    <section class="family" aria-labelledby="family-heading">
+      <div class="section-head">
+        <h2 id="family-heading">The family's recipes</h2>
+        <span id="family-count" class="count"></span>
+      </div>
+      <ul id="recipe-list" class="recipe-list" aria-busy="true">
+        <li class="skeleton"></li><li class="skeleton"></li><li class="skeleton"></li>
+      </ul>
       <p id="list-empty" class="hint" hidden>No recipes yet. Record the first one above.</p>
     </section>
   </main>
@@ -106,6 +150,8 @@
   <footer class="footer">
     <p>Amounts are starting guesses until the family measures the real glass, ladle and spoon.</p>
   </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="config.js"></script>
   <script src="app.js"></script>

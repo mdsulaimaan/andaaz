@@ -1,163 +1,342 @@
 /* Andaaz - a Pongal-kitchen palette: banana leaf, rice flour, kumkum, turmeric, brass. */
 :root {
-  --leaf: #1E5B3A;        /* header band */
+  --leaf: #1E5B3A;        /* header band, "done" states */
   --leaf-dark: #14432A;
+  --leaf-wash: #E8F0E8;
   --rice: #FBFAF4;        /* page */
-  --kumkum: #A8182A;      /* main buttons */
+  --paper: #FFFFFF;       /* the recipe card */
+  --kumkum: #A8182A;      /* main actions, recording */
   --kumkum-dark: #86101F;
   --turmeric: #E9A81B;    /* "check with the cook" only */
   --turmeric-wash: #FDF1D2;
-  --brass: #8A6A22;       /* small details */
+  --brass: #7D5F1C;       /* small details */
   --ink: #1F2420;         /* text */
-  --line: #DCD8C8;
+  --muted: #555C4D;
+  --line: #E3DFD0;
 
   --display: "Baloo Thambi 2", "Mukta Malar", system-ui, sans-serif;
   --body: "Mukta Malar", system-ui, sans-serif;
-  --radius: 14px;
+
+  /* Radius by size: big surfaces are rounder than controls; chips are pills. */
+  --r-card: 24px;
+  --r-control: 16px;
+  --r-pill: 999px;
+
+  --shadow-card: 0 1px 2px rgb(30 91 58 / 0.06), 0 12px 32px -8px rgb(30 91 58 / 0.14);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 * { box-sizing: border-box; }
 
-html { font-size: 112.5%; }          /* 18px base: easy to read on a phone */
+html { font-size: 112.5%; -webkit-text-size-adjust: 100%; }   /* 18px base */
 body {
   margin: 0;
   background: var(--rice);
   color: var(--ink);
   font-family: var(--body);
   line-height: 1.6;
+  -webkit-tap-highlight-color: transparent;
 }
 
 h1, h2, h3 { font-family: var(--display); line-height: 1.15; margin: 0; }
-h2 { font-size: 1.75rem; font-weight: 700; margin-bottom: 0.75rem; }
-h3 { font-size: 1.25rem; font-weight: 700; margin: 1.75rem 0 0.5rem; color: var(--leaf); }
+h2 { font-size: 1.7rem; font-weight: 700; }
+h3 { font-size: 1.3rem; font-weight: 700; color: var(--leaf); }
+svg { width: 1.25em; height: 1.25em; flex: none; }
+
+:focus-visible { outline: 3px solid var(--turmeric); outline-offset: 3px; border-radius: 6px; }
+button { font: inherit; color: inherit; -webkit-user-select: none; user-select: none; }
 
 /* ---------- header with the kolam ---------- */
-.masthead { background: var(--leaf); color: var(--rice); }
+.masthead { background: var(--leaf); color: var(--rice); overflow: hidden; }
 .masthead-inner {
-  max-width: 40rem; margin: 0 auto; padding: 2rem 1.25rem 1.75rem;
+  max-width: 42rem; margin: 0 auto; padding: 1.75rem 1.25rem 1.5rem;
   display: grid; grid-template-columns: 1fr auto; gap: 1rem; align-items: center;
 }
-.masthead h1 { font-size: 3rem; font-weight: 700; letter-spacing: 0.01em; }
-.tagline { margin: 0.25rem 0 0; font-size: 1.1rem; max-width: 24rem; color: #E8EFE6; }
+.masthead h1 { font-size: clamp(2.5rem, 9vw, 3.4rem); font-weight: 700; }
+.tagline { margin: 0.35rem 0 0; font-size: 1.05rem; max-width: 24rem; color: #DCE8DA; }
 
-.kolam { width: 7.5rem; height: 7.5rem; }
-.kolam .pulli { fill: var(--rice); }
+.kolam { width: clamp(6.5rem, 26vw, 9rem); height: auto; overflow: visible; }
+.kolam .pulli {
+  fill: var(--rice);
+  transform-box: fill-box; transform-origin: center;
+  transform: scale(calc(1 + var(--level, 0) * 1.6));
+  transition: transform 90ms linear;
+}
 .kolam .line {
-  fill: none; stroke: var(--rice); stroke-width: 2.2; stroke-linecap: round;
+  fill: none; stroke: var(--rice); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
   stroke-dasharray: 1; stroke-dashoffset: 1;
-  animation: draw 2.4s ease-out forwards;
+  animation: draw 3.2s var(--ease-out) 0.2s forwards;
 }
 @keyframes draw { to { stroke-dashoffset: 0; } }
+/* While recording, a bright stretch of line travels round the kolam. */
+.kolam .trace { fill: none; stroke: var(--turmeric); stroke-width: 3.4; stroke-linecap: round; opacity: 0; }
+.is-recording .kolam .trace {
+  opacity: 1; stroke-dasharray: 0.08 0.92;
+  animation: trace 3.5s linear infinite;
+}
+@keyframes trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
 /* ---------- layout ---------- */
-main { max-width: 40rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
-.panel, .card { padding: 1.5rem 0; border-bottom: 1px solid var(--line); }
+main { max-width: 42rem; margin: 0 auto; padding: 1.75rem 1rem 3rem; }
+.start, .progress, .family { padding: 0.25rem 0 2rem; }
+.progress, .family { border-top: 1px solid var(--line); padding-top: 1.75rem; }
+.start h2 { margin-bottom: 1rem; }
+
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.count { color: var(--muted); font-size: 0.95rem; white-space: nowrap; }
 
 .field { display: block; margin-bottom: 1.25rem; }
-.field span { display: block; font-weight: 600; margin-bottom: 0.25rem; }
+.field span { display: block; font-weight: 600; margin-bottom: 0.35rem; }
 .field input {
-  width: 100%; font: inherit; font-size: 1.15rem; padding: 0.8rem 1rem;
-  border: 2px solid var(--line); border-radius: var(--radius); background: #fff; color: var(--ink);
+  width: 100%; font: inherit; font-size: 1.15rem; padding: 0.85rem 1rem;
+  border: 2px solid var(--line); border-radius: var(--r-control);
+  background: var(--paper); color: var(--ink);
+  transition: border-color 150ms, box-shadow 150ms;
 }
+.field input:hover { border-color: #CFCAB6; }
+.field input:focus { outline: none; border-color: var(--leaf); box-shadow: 0 0 0 4px rgb(30 91 58 / 0.14); }
 
+.hint { color: var(--muted); font-size: 1rem; margin: 0.9rem 0 0; }
+
+/* ---------- the two ways in ---------- */
 .choices { display: grid; gap: 0.85rem; }
-.hint { color: #59604F; font-size: 1rem; margin: 0.75rem 0 0; }
-
-/* ---------- buttons: big and easy to press ---------- */
-.big-button {
-  display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem;
-  width: 100%; min-height: 4rem; padding: 0.75rem 1.25rem;
-  font-family: var(--display); font-size: 1.35rem; font-weight: 700;
-  color: var(--leaf); background: #fff;
-  border: 2px solid var(--leaf); border-radius: var(--radius);
-  cursor: pointer;
+.choice {
+  display: flex; align-items: center; gap: 1rem; width: 100%; min-height: 5.25rem;
+  padding: 1rem 1.15rem; text-align: left; cursor: pointer;
+  border-radius: var(--r-control); border: 2px solid transparent;
+  transition: transform 120ms var(--ease-out), background-color 150ms, border-color 150ms, box-shadow 150ms;
 }
-.big-button:hover { background: #EEF4EC; }
-.big-button.primary { color: #fff; background: var(--kumkum); border-color: var(--kumkum); }
-.big-button.primary:hover { background: var(--kumkum-dark); }
-.big-button:disabled { opacity: 0.55; cursor: wait; }
+.choice:active { transform: scale(0.98); }
+.choice:disabled { opacity: 0.5; cursor: wait; transform: none; }
+.choice-icon {
+  display: grid; place-items: center; width: 3.1rem; height: 3.1rem; border-radius: 50%; flex: none;
+}
+.choice-icon svg { width: 1.6rem; height: 1.6rem; }
+.choice-text { display: grid; }
+.choice-title { font-family: var(--display); font-size: 1.35rem; font-weight: 700; line-height: 1.2; }
+.choice-sub { font-size: 0.98rem; opacity: 0.85; }
+
+.choice-record { background: var(--kumkum); color: #fff; box-shadow: 0 8px 20px -10px rgb(168 24 42 / 0.7); }
+.choice-record .choice-icon { background: rgb(255 255 255 / 0.16); }
+.choice-record:hover:not(:disabled) { background: var(--kumkum-dark); }
+
+.choice-upload { background: var(--paper); color: var(--leaf); border-color: var(--leaf); }
+.choice-upload .choice-icon { background: var(--leaf-wash); }
+.choice-upload:hover:not(:disabled) { background: #F3F7F1; }
+.choice-upload.drag-over { border-style: dashed; background: var(--leaf-wash); transform: scale(1.01); }
+
+/* ---------- recording ---------- */
+.recorder {
+  margin-top: 1.25rem; padding: 1.25rem; border-radius: var(--r-card);
+  background: var(--paper); box-shadow: var(--shadow-card); border: 2px solid rgb(168 24 42 / 0.25);
+  animation: rise 260ms var(--ease-out);
+}
+.recorder-top { display: flex; align-items: center; justify-content: space-between; }
+.rec-badge {
+  display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 600; color: var(--kumkum);
+  background: #FBE9EA; padding: 0.2rem 0.8rem; border-radius: var(--r-pill);
+}
+.rec-dot { width: 0.65rem; height: 0.65rem; border-radius: 50%; background: var(--kumkum); animation: blink 1.2s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: 0.25; } }
+.timer { font-family: var(--display); font-size: 2.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* Seven rice-flour dots that grow with the voice. */
+.meter { display: flex; justify-content: center; align-items: center; gap: 1.1rem; height: 3.4rem; margin: 0.5rem 0; }
+.meter span {
+  width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--leaf);
+  transform: scale(calc(1 + var(--l, 0) * 1.3)); opacity: calc(0.35 + var(--l, 0));
+  transition: transform 80ms linear, opacity 80ms linear;
+}
+.recorder-hint { margin: 0 0 1rem; color: var(--muted); text-align: center; }
+.stop-button {
+  display: flex; align-items: center; justify-content: center; gap: 0.6rem;
+  width: 100%; min-height: 4rem; border: none; border-radius: var(--r-control); cursor: pointer;
+  background: var(--kumkum); color: #fff; font-family: var(--display); font-size: 1.35rem; font-weight: 700;
+  transition: transform 120ms var(--ease-out), background-color 150ms;
+}
+.stop-button:hover { background: var(--kumkum-dark); }
+.stop-button:active { transform: scale(0.98); }
 .text-button {
-  margin-top: 0.5rem; padding: 0.5rem; font: inherit; font-size: 1.05rem;
-  background: none; border: none; color: var(--ink); text-decoration: underline; cursor: pointer;
+  display: block; margin: 0.6rem auto 0; padding: 0.5rem 0.75rem; font-size: 1.05rem;
+  background: none; border: none; color: var(--muted); text-decoration: underline; cursor: pointer;
 }
-:focus-visible { outline: 3px solid var(--turmeric); outline-offset: 3px; }
 
-.dot { width: 0.8rem; height: 0.8rem; border-radius: 50%; background: currentColor; display: inline-block; }
-.dot.live { background: var(--kumkum); animation: pulse 1.2s ease-in-out infinite; }
-@keyframes pulse { 50% { opacity: 0.3; } }
+.error { color: var(--kumkum-dark); font-weight: 600; background: #FBE9EA; padding: 0.85rem 1rem; border-radius: var(--r-control); margin: 1rem 0 0; }
 
-.recorder { margin-top: 1.25rem; padding: 1.25rem; border: 2px solid var(--kumkum); border-radius: var(--radius); background: #fff; }
-.recording-line { margin: 0 0 1rem; font-size: 1.3rem; font-weight: 600; display: flex; align-items: center; gap: 0.6rem; }
-.timer { font-family: var(--display); font-size: 1.6rem; font-variant-numeric: tabular-nums; margin-left: auto; }
-
-.error { color: var(--kumkum-dark); font-weight: 600; background: #FBE9EA; padding: 0.75rem 1rem; border-radius: var(--radius); }
-
-/* ---------- progress: a line of stages ---------- */
-.stages { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
-.stages li {
-  position: relative; padding: 0.5rem 0 0.5rem 2.25rem; font-size: 1.2rem; color: #8B8F84;
+/* ---------- progress tracker ---------- */
+.progress h2 { margin-bottom: 1.25rem; }
+.tracker {
+  list-style: none; margin: 0; padding: 0; position: relative;
+  display: grid; grid-template-columns: repeat(4, 1fr);
 }
-.stages li::before {
-  content: ""; position: absolute; left: 0.35rem; top: 50%; width: 1.1rem; height: 1.1rem;
-  transform: translateY(-50%); border-radius: 50%; border: 2px solid currentColor;
+/* The line behind the nodes; the leaf-green part grows as stages finish. */
+.tracker::before, .tracker::after {
+  content: ""; position: absolute; top: 1.05rem; left: 12.5%; height: 4px; border-radius: 2px;
 }
-.stages li.done { color: var(--leaf); }
-.stages li.done::before { background: var(--leaf); border-color: var(--leaf); }
-.stages li.current { color: var(--ink); font-weight: 600; }
-.stages li.current::before { border-color: var(--kumkum); background: var(--kumkum); animation: pulse 1.2s ease-in-out infinite; }
+.tracker::before { right: 12.5%; background: var(--line); }
+.tracker::after {
+  width: calc(75% * var(--done) / 3); background: var(--leaf);
+  transition: width 600ms var(--ease-out);
+}
+.tracker li { position: relative; z-index: 1; display: grid; justify-items: center; gap: 0.45rem; text-align: center; }
+.node {
+  display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%;
+  background: var(--rice); border: 3px solid var(--line); color: transparent;
+  transition: background-color 300ms, border-color 300ms, color 300ms, transform 300ms var(--ease-out);
+}
+.node svg { width: 1.2rem; height: 1.2rem; }
+.label { font-size: 0.92rem; line-height: 1.25; color: var(--muted); }
+.tracker li.done .node { background: var(--leaf); border-color: var(--leaf); color: #fff; }
+.tracker li.done .label { color: var(--leaf); }
+.tracker li.current .node { border-color: var(--kumkum); background: var(--paper); transform: scale(1.12); animation: ring 1.6s ease-out infinite; }
+.tracker li.current .label { color: var(--ink); font-weight: 600; }
+@keyframes ring { 0% { box-shadow: 0 0 0 0 rgb(168 24 42 / 0.35); } 100% { box-shadow: 0 0 0 12px rgb(168 24 42 / 0); } }
+.progress-now { margin: 1.25rem 0 0; font-size: 1.2rem; font-weight: 600; }
+.progress-time { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
 
 /* ---------- the recipe card ---------- */
-.card h2 { font-size: 2.1rem; color: var(--kumkum); }
-.card-meta { margin: 0; color: var(--brass); font-weight: 600; }
-.voice audio { width: 100%; }
-
-.table-wrap { overflow-x: auto; }
-.ingredients { width: 100%; border-collapse: collapse; font-size: 1.05rem; }
-.ingredients th { text-align: left; font-weight: 600; color: var(--brass); border-bottom: 2px solid var(--line); padding: 0.4rem 0.5rem; }
-.ingredients td { vertical-align: top; padding: 0.7rem 0.5rem; border-bottom: 1px solid var(--line); }
-.ingredients .en { display: block; font-weight: 600; font-size: 1.15rem; }
-.ingredients .ta { display: block; color: #4C5245; }
-.ingredients .said { font-size: 1.15rem; }
-.ingredients .metric { display: block; color: #59604F; font-size: 0.95rem; }
-.ingredients tr.low td:first-child { box-shadow: inset 4px 0 0 var(--turmeric); padding-left: 0.85rem; }
-.ingredients .ask { color: var(--brass); font-weight: 600; }
-
-.steps { padding-left: 1.6rem; margin: 0; }
-.steps li { margin-bottom: 1rem; font-size: 1.15rem; padding-left: 0.25rem; }
-.steps li::marker { font-family: var(--display); font-weight: 700; color: var(--kumkum); }
-.steps .ta { display: block; margin-top: 0.2rem; font-size: 1rem; color: #4C5245; }
-
-.check {
-  margin-top: 1.75rem; padding: 1.25rem 1.25rem 1rem;
-  background: var(--turmeric-wash); border: 2px solid var(--turmeric); border-radius: var(--radius);
+.card {
+  margin: 0.5rem -0.25rem 2rem; padding: 1.4rem 1rem 1.1rem;
+  background: var(--paper); border-radius: var(--r-card); box-shadow: var(--shadow-card);
+  animation: rise 380ms var(--ease-out);
 }
-.check h3 { margin-top: 0; color: var(--ink); }
-.check ul { margin: 0; padding-left: 1.25rem; }
-.check li { margin-bottom: 0.4rem; font-size: 1.1rem; }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.card-head { padding-bottom: 1.25rem; border-bottom: 1px solid var(--line); }
+.card-kicker { margin: 0 0 0.4rem; display: flex; align-items: center; gap: 0.6rem; color: var(--brass); font-weight: 600; font-size: 0.95rem; }
+.card h2 { font-size: clamp(1.9rem, 7vw, 2.4rem); color: var(--kumkum); }
+.voice { margin-top: 1rem; }
+.voice audio { width: 100%; height: 3rem; display: block; }
 
-.notes { font-size: 0.95rem; color: #59604F; margin: 1.5rem 0; }
+.chip { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.1rem 0.65rem; border-radius: var(--r-pill); font-size: 0.85rem; font-weight: 600; line-height: 1.6; }
+.chip-ready { background: var(--leaf-wash); color: var(--leaf); }
+.chip-busy { background: #F5EEDC; color: var(--brass); }
+.chip-busy::before { content: ""; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: currentColor; animation: blink 1.2s ease-in-out infinite; }
+.chip-failed { background: #FBE9EA; color: var(--kumkum-dark); }
+.chip-ask { background: var(--turmeric-wash); color: #6B4C00; border: none; cursor: pointer; font-family: var(--body); }
+.chip-ask:hover { background: #FAE3A8; }
+
+.card-section { padding: 1.25rem 0 0.25rem; }
+.tick-hint { margin: 0.1rem 0 0.5rem; color: var(--muted); font-size: 0.95rem; }
+
+/* Ingredients: a tappable checklist. */
+.ingredients, .steps { list-style: none; margin: 0; padding: 0; }
+.ing {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 0.25rem 0.9rem; align-items: start;
+  padding: 0.85rem 0.5rem 0.85rem 0.25rem; border-bottom: 1px solid var(--line);
+  cursor: pointer; transition: background-color 150ms;
+}
+.ing:hover { background: #FAF8F0; }
+.ing:last-child { border-bottom: none; }
+.ing.low { box-shadow: inset 4px 0 0 var(--turmeric); padding-left: 0.85rem; }
+.tick {
+  display: grid; place-items: center; width: 1.7rem; height: 1.7rem; margin-top: 0.15rem; border-radius: 50%;
+  border: 2px solid #C9C4AF; color: transparent; transition: background-color 180ms, border-color 180ms, transform 180ms var(--ease-out);
+}
+.tick svg { width: 1rem; height: 1rem; }
+.done > .tick { background: var(--leaf); border-color: var(--leaf); color: #fff; transform: scale(1.06); }
+.ing-name .en { display: block; font-weight: 600; font-size: 1.15rem; line-height: 1.3; }
+.ing-name .ta { display: block; color: var(--muted); }
+.said {
+  display: block; width: fit-content; max-width: 100%; margin-top: 0.35rem; padding: 0.15rem 0.6rem;
+  border-radius: 8px; background: #F3F0E4; font-size: 0.98rem; line-height: 1.45;
+}
+.said::before { content: "Said "; color: var(--muted); font-size: 0.85rem; }
+.ing-amount { text-align: right; }
+.ing-amount .qty { display: block; font-weight: 600; font-size: 1.1rem; white-space: nowrap; }
+.ing-amount .metric { display: block; color: var(--muted); font-size: 0.92rem; white-space: nowrap; }
+.done .en, .done .qty { text-decoration: line-through; text-decoration-color: rgb(31 36 32 / 0.45); color: var(--muted); }
+
+/* Steps: numbered, tap to mark done. */
+.steps { counter-reset: step; }
+.step {
+  display: grid; grid-template-columns: auto 1fr; gap: 0.9rem; padding: 0.9rem 0.25rem;
+  cursor: pointer; border-radius: 12px; transition: background-color 150ms;
+}
+.step:hover { background: #FAF8F0; }
+.step-num {
+  counter-increment: step; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%;
+  background: var(--kumkum); color: #fff; font-family: var(--display); font-weight: 700; font-size: 1.1rem;
+  transition: background-color 180ms;
+}
+.step-num::before { content: counter(step); }
+.step.done .step-num { background: var(--leaf); }
+.step.done .step-num::before { content: "✓"; }
+.step-en { font-size: 1.15rem; line-height: 1.5; }
+.step-ta { display: block; margin-top: 0.3rem; font-size: 1rem; color: var(--muted); }
+.step.done .step-en { color: var(--muted); }
+
+/* Check with the cook */
+.check {
+  margin-top: 1.25rem; padding: 1.25rem; border-radius: 20px;
+  background: var(--turmeric-wash); border: 2px solid var(--turmeric);
+}
+.check h3 { color: var(--ink); margin-bottom: 0.5rem; }
+.check ul { margin: 0 0 1rem; padding-left: 1.25rem; }
+.check li { margin-bottom: 0.45rem; font-size: 1.08rem; border-radius: 6px; transition: background-color 400ms; }
+.check li.flash { background: #FAD98A; }
+.share-button {
+  display: flex; align-items: center; justify-content: center; gap: 0.6rem; width: 100%; min-height: 3.5rem;
+  border: none; border-radius: var(--r-control); cursor: pointer;
+  background: var(--ink); color: #fff; font-family: var(--display); font-size: 1.15rem; font-weight: 700;
+  white-space: nowrap; padding: 0 1rem;
+  transition: transform 120ms var(--ease-out), background-color 150ms;
+}
+.share-button:hover { background: #333A34; }
+.share-button:active { transform: scale(0.98); }
+
+.notes { font-size: 0.92rem; color: var(--muted); margin: 1.25rem 0; }
+.ghost-button {
+  width: 100%; min-height: 3.6rem; border-radius: var(--r-control); cursor: pointer;
+  border: 2px solid var(--leaf); background: transparent; color: var(--leaf);
+  font-family: var(--display); font-size: 1.2rem; font-weight: 700; transition: background-color 150ms, transform 120ms var(--ease-out);
+}
+.ghost-button:hover { background: var(--leaf-wash); }
+.ghost-button:active { transform: scale(0.98); }
 
 /* ---------- the family's recipes ---------- */
+.family h2 { margin-bottom: 0.75rem; }
 .recipe-list { list-style: none; margin: 0; padding: 0; }
-.recipe-list button {
-  width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 1rem; align-items: baseline;
-  text-align: left; font: inherit; color: inherit; background: none; cursor: pointer;
-  padding: 0.9rem 0.25rem; border: none; border-bottom: 1px solid var(--line);
+.recipe-row {
+  width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 0.75rem; align-items: center;
+  text-align: left; background: none; cursor: pointer;
+  padding: 0.9rem 0.6rem; border: none; border-bottom: 1px solid var(--line); border-radius: 12px;
+  transition: background-color 150ms;
 }
-.recipe-list button:hover .recipe-name { color: var(--kumkum); }
-.recipe-name { font-family: var(--display); font-size: 1.3rem; font-weight: 700; }
-.recipe-date { color: #59604F; font-size: 0.95rem; }
-.recipe-status { grid-column: 1 / -1; font-size: 0.95rem; color: var(--brass); }
+.recipe-row:hover { background: #F3F0E4; }
+.recipe-row:active { background: #ECE8D9; }
+.recipe-row.is-open { background: var(--leaf-wash); }
+.recipe-name { font-family: var(--display); font-size: 1.25rem; font-weight: 700; line-height: 1.25; }
+.recipe-meta { display: flex; align-items: center; gap: 0.6rem; color: var(--muted); font-size: 0.92rem; }
+.recipe-row > svg { grid-row: 1 / 3; grid-column: 2; color: #A8A28C; }
 
-.footer { max-width: 40rem; margin: 0 auto; padding: 0 1.25rem 2.5rem; font-size: 0.95rem; color: #59604F; }
+.skeleton {
+  height: 4.2rem; margin-bottom: 0.5rem; border-radius: 12px;
+  background: linear-gradient(90deg, #F1EEE2 25%, #F8F6EE 50%, #F1EEE2 75%) 0 0 / 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+.footer { max-width: 42rem; margin: 0 auto; padding: 0 1.25rem 2.5rem; font-size: 0.95rem; color: var(--muted); }
+
+/* ---------- toast ---------- */
+.toast {
+  position: fixed; left: 50%; bottom: max(1.25rem, env(safe-area-inset-bottom)); z-index: 10;
+  max-width: calc(100% - 2rem); padding: 0.8rem 1.2rem; border-radius: var(--r-control);
+  background: var(--ink); color: #fff; font-weight: 600; box-shadow: 0 10px 30px -10px rgb(0 0 0 / 0.4);
+  transform: translate(-50%, 150%); opacity: 0; pointer-events: none;
+  transition: transform 300ms var(--ease-out), opacity 300ms;
+}
+.toast.show { transform: translate(-50%, 0); opacity: 1; }
 
 [hidden] { display: none !important; }
 
-@media (min-width: 34rem) {
+@media (min-width: 36rem) {
   .choices { grid-template-columns: 1fr 1fr; }
+  .card { padding: 2rem 2rem 1.5rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .kolam .line { animation: none; stroke-dashoffset: 0; }
-  .dot.live, .stages li.current::before { animation: none; }
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+  .kolam .line { stroke-dashoffset: 0; }
+  .is-recording .kolam .trace { opacity: 0; }
 }

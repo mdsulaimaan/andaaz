@@ -12,6 +12,7 @@ const MAX_RECORDING_SECONDS = 10 * 60;
 const ALLOWED = ["webm", "ogg", "opus", "m4a", "mp3", "mp4", "wav", "flac", "amr"];
 
 const $ = (id) => document.getElementById(id);
+const SVG_NS = "http://www.w3.org/2000/svg";
 
 // ---------- small helpers ----------
 
@@ -23,6 +24,16 @@ function el(tag, className, text) {
   return node;
 }
 
+/** A small icon from the <symbol>s at the top of index.html. */
+function icon(name) {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS(SVG_NS, "use");
+  use.setAttribute("href", `#i-${name}`);
+  svg.append(use);
+  return svg;
+}
+
 function show(node, visible) { node.hidden = !visible; }
 
 async function api(path, options = {}) {
@@ -30,6 +41,15 @@ async function api(path, options = {}) {
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(body.error || `The server replied ${response.status}`);
   return body;
+}
+
+let toastTimer = null;
+function toast(message) {
+  const box = $("toast");
+  box.textContent = message;
+  box.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => box.classList.remove("show"), 3200);
 }
 
 function formatNumber(n) {
@@ -44,39 +64,79 @@ function formatNumber(n) {
 function plural(unit, quantity) {
   if (!unit) return "";
   const base = unit.split(" (")[0];
-  if (quantity === 1 || quantity < 1) return base;
+  if (quantity <= 1) return base;
   return base + (/(s|sh|ch)$/.test(base) ? "es" : "s");
 }
 
+function relativeDay(iso) {
+  if (!iso) return "";
+  const days = Math.round((new Date(iso).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000);
+  if (days > -7) return new Intl.RelativeTimeFormat(undefined, { numeric: "auto" }).format(days, "day");
+  return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+
 // ---------- the kolam in the header ----------
-// Rice-flour dots (pulli) with a loop drawn around each square of four dots.
+// A "sikku" kolam: ONE unbroken line that weaves diagonally between a grid
+// of dots and loops round the dots at the edges. With 5 x 4 dots (5 and 4
+// share no common factor) the line closes on itself after visiting every gap.
 function drawKolam() {
   const svg = $("kolam");
-  const NS = "http://www.w3.org/2000/svg";
-  const gap = 25, count = 5;                  // 5 x 5 dots
-  for (let row = 0; row < count - 1; row++) {
-    for (let col = 0; col < count - 1; col++) {
-      const cx = col * gap + gap / 2, cy = row * gap + gap / 2, r = gap / 2;
-      // A loop through the midpoints, bending out around the four dots.
-      const d = `M ${cx} ${cy - r} Q ${cx + r} ${cy - r} ${cx + r} ${cy}` +
-                ` Q ${cx + r} ${cy + r} ${cx} ${cy + r} Q ${cx - r} ${cy + r} ${cx - r} ${cy}` +
-                ` Q ${cx - r} ${cy - r} ${cx} ${cy - r} Z`;
-      const path = document.createElementNS(NS, "path");
-      path.setAttribute("d", d);
-      path.setAttribute("class", "line");
-      path.setAttribute("pathLength", "1");
-      path.style.animationDelay = `${(row + col) * 0.12}s`;
-      svg.appendChild(path);
+  const cols = 5, rows = 4, gap = 24;          // dot grid and spacing in px
+  const r = 0.5 / Math.SQRT2;                  // loop radius round an edge dot
+  const pad = 0.8;
+  svg.setAttribute("viewBox", `${-pad * gap} ${-pad * gap} ${(cols - 1 + 2 * pad) * gap} ${(rows - 1 + 2 * pad) * gap}`);
+
+  // Walk the line: start between the first two dots of the top row, moving
+  // diagonally; bounce off the edges. Record every bounce (turn).
+  const turns = [];
+  let x = 0, y = -0.5, dx = 0.5, dy = -0.5;   // arriving at the top edge
+  const startKey = `${x},${y},${dx},${dy}`;
+  do {
+    const inDir = [dx, dy];
+    if (x === -0.5 || x === cols - 0.5) dx = -dx;
+    if (y === -0.5 || y === rows - 0.5) dy = -dy;
+    if (dx !== inDir[0] || dy !== inDir[1]) {
+      // The dot this bounce wraps around is just inside the edge.
+      const dot = x === -0.5 ? [0, y] : x === cols - 0.5 ? [cols - 1, y]
+                : y === -0.5 ? [x, 0] : [x, rows - 1];
+      turns.push({ point: [x, y], dot, inDir, outDir: [dx, dy] });
     }
+    x += dx; y += dy;
+  } while (`${x},${y},${dx},${dy}` !== startKey && turns.length < 200);
+
+  // Where a line through `point` in direction `dir` passes closest to `dot`.
+  const foot = (point, dir, dot) => {
+    const len = Math.hypot(dir[0], dir[1]), ux = dir[0] / len, uy = dir[1] / len;
+    const t = (dot[0] - point[0]) * ux + (dot[1] - point[1]) * uy;
+    return [point[0] + t * ux, point[1] + t * uy];
+  };
+  const P = ([px, py]) => `${(px * gap).toFixed(2)} ${(py * gap).toFixed(2)}`;
+
+  // Straight diagonals between bounces, a round arc around each edge dot.
+  let d = "";
+  turns.forEach((turn, i) => {
+    const a = foot(turn.point, turn.inDir, turn.dot);
+    const b = foot(turn.point, turn.outDir, turn.dot);
+    const cross = turn.inDir[0] * turn.outDir[1] - turn.inDir[1] * turn.outDir[0];
+    d += (i === 0 ? `M ${P(a)}` : ` L ${P(a)}`) + ` A ${r * gap} ${r * gap} 0 0 ${cross > 0 ? 1 : 0} ${P(b)}`;
+  });
+  d += " Z";
+
+  for (const cls of ["line", "trace"]) {
+    const path = document.createElementNS(SVG_NS, "path");
+    path.setAttribute("d", d);
+    path.setAttribute("class", cls);
+    path.setAttribute("pathLength", "1");
+    svg.append(path);
   }
-  for (let row = 0; row < count; row++) {
-    for (let col = 0; col < count; col++) {
-      const dot = document.createElementNS(NS, "circle");
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      const dot = document.createElementNS(SVG_NS, "circle");
       dot.setAttribute("cx", col * gap);
       dot.setAttribute("cy", row * gap);
-      dot.setAttribute("r", 2.6);
+      dot.setAttribute("r", 2.8);
       dot.setAttribute("class", "pulli");
-      svg.appendChild(dot);
+      svg.append(dot);
     }
   }
 }
@@ -84,6 +144,7 @@ function drawKolam() {
 // ---------- recording ----------
 
 let recorder = null, chunks = [], timerId = null, cancelled = false;
+let audioContext = null, levelFrame = null;
 
 function pickRecordingType() {
   // Chrome/Android: webm. iPhone Safari: mp4. Firefox: ogg.
@@ -95,6 +156,41 @@ function pickRecordingType() {
     if (window.MediaRecorder && MediaRecorder.isTypeSupported(type)) return { type, ext };
   }
   return null;
+}
+
+/** Make the kolam dots and the meter move with the microphone's loudness. */
+function followVoiceLevel(stream) {
+  try {
+    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    const analyser = audioContext.createAnalyser();
+    analyser.fftSize = 512;
+    audioContext.createMediaStreamSource(stream).connect(analyser);
+    const samples = new Uint8Array(analyser.fftSize);
+    const meterDots = [...document.querySelectorAll("#meter span")];
+    const shape = [0.45, 0.7, 0.9, 1, 0.9, 0.7, 0.45];   // middle dots move most
+    let smooth = 0;
+    const tick = () => {
+      analyser.getByteTimeDomainData(samples);
+      let sum = 0;
+      for (const s of samples) sum += ((s - 128) / 128) ** 2;
+      const level = Math.min(1, Math.sqrt(sum / samples.length) * 4);
+      smooth = smooth * 0.7 + level * 0.3;
+      $("kolam").style.setProperty("--level", smooth.toFixed(3));
+      meterDots.forEach((dot, i) => dot.style.setProperty("--l", (smooth * shape[i]).toFixed(3)));
+      levelFrame = requestAnimationFrame(tick);
+    };
+    tick();
+  } catch (error) {
+    console.warn("No sound level meter:", error);   // recording still works
+  }
+}
+
+function stopVoiceLevel() {
+  cancelAnimationFrame(levelFrame);
+  $("kolam").style.setProperty("--level", 0);
+  document.querySelectorAll("#meter span").forEach((dot) => dot.style.setProperty("--l", 0));
+  if (audioContext) audioContext.close();
+  audioContext = null;
 }
 
 async function startRecording() {
@@ -118,11 +214,16 @@ async function startRecording() {
   recorder.onstop = () => {
     stream.getTracks().forEach((track) => track.stop());   // turn the mic off
     clearInterval(timerId);
+    stopVoiceLevel();
+    document.body.classList.remove("is-recording");
     show($("recorder"), false);
+    show($("choices"), true);
     setStartButtons(true);
-    if (!cancelled) sendRecipe(new Blob(chunks, { type: choice.type }), choice.ext);
+    if (cancelled) toast("Recording cancelled");
+    else sendRecipe(new Blob(chunks, { type: choice.type }), choice.ext);
   };
   recorder.start(1000);
+  followVoiceLevel(stream);
 
   const started = Date.now();
   $("timer").textContent = "0:00";
@@ -132,9 +233,11 @@ async function startRecording() {
     if (seconds >= MAX_RECORDING_SECONDS) recorder.stop();
   }, 250);
 
-  setStartButtons(false);
+  document.body.classList.add("is-recording");
+  show($("choices"), false);
   show($("recorder"), true);
-  $("stop-btn").focus();
+  $("recorder").scrollIntoView({ behavior: "smooth", block: "center" });
+  $("stop-btn").focus({ preventScroll: true });
 }
 
 function stopRecording(cancel) {
@@ -153,9 +256,7 @@ function extensionOf(file) {
   return fromName;
 }
 
-function onFileChosen(event) {
-  const file = event.target.files[0];
-  event.target.value = "";          // lets the same file be chosen again
+function useFile(file) {
   if (!file) return;
   const ext = extensionOf(file);
   if (!ALLOWED.includes(ext)) {
@@ -165,14 +266,29 @@ function onFileChosen(event) {
   sendRecipe(file, ext);
 }
 
+/** Let a voice note be dropped onto the upload button (on a computer). */
+function enableDragAndDrop() {
+  const target = $("upload-btn");
+  ["dragenter", "dragover"].forEach((type) => target.addEventListener(type, (event) => {
+    event.preventDefault();
+    target.classList.add("drag-over");
+  }));
+  ["dragleave", "drop"].forEach((type) => target.addEventListener(type, () => target.classList.remove("drag-over")));
+  target.addEventListener("drop", (event) => {
+    event.preventDefault();
+    useFile(event.dataTransfer.files[0]);
+  });
+}
+
 // ---------- sending and following progress ----------
 
-let pollId = null;
+let pollId = null, progressClock = null;
 
 async function sendRecipe(audio, ext) {
   showStartError("");
   setStartButtons(false);
   showProgress("UPLOADING");
+  startProgressClock();
   try {
     const created = await api("/recipes", {
       method: "POST",
@@ -186,11 +302,23 @@ async function sendRecipe(audio, ext) {
     });
     if (!upload.ok) throw new Error(`The upload failed (${upload.status}). Check the connection and try again.`);
     followProgress(created.recipeId);
+    loadList();
   } catch (error) {
+    stopProgressClock();
     showProgressError(error.message);
     setStartButtons(true);
   }
 }
+
+function startProgressClock() {
+  const started = Date.now();
+  clearInterval(progressClock);
+  $("progress-time").textContent = "";
+  progressClock = setInterval(() => {
+    $("progress-time").textContent = `${Math.round((Date.now() - started) / 1000)}s`;
+  }, 1000);
+}
+function stopProgressClock() { clearInterval(progressClock); }
 
 function followProgress(recipeId) {
   clearInterval(pollId);
@@ -200,40 +328,44 @@ function followProgress(recipeId) {
       const item = await api(`/recipes/${recipeId}`);
       showProgress(item.status);
       if (item.status === "READY") {
-        clearInterval(pollId);
-        setStartButtons(true);
+        finish();
         showCard(item);
         loadList();
       } else if (item.status === "FAILED") {
-        clearInterval(pollId);
-        setStartButtons(true);
+        finish();
         showProgressError(`This recording couldn't be turned into a recipe: ${item.failureReason || "unknown reason"}. Try recording again, a little closer to the phone.`);
         loadList();
       } else if (Date.now() - startedAt > GIVE_UP_MS) {
-        clearInterval(pollId);
-        setStartButtons(true);
+        finish();
         showProgressError("This is taking longer than usual. It will appear in the family's recipes below when it's ready.");
       }
     } catch (error) {
-      // A dropped connection: keep trying on the next tick.
-      console.warn(error);
+      console.warn(error);   // a dropped connection: try again on the next tick
     }
   };
+  const finish = () => { clearInterval(pollId); stopProgressClock(); setStartButtons(true); };
   check();
   pollId = setInterval(check, POLL_MS);
 }
 
-const STAGE_ORDER = ["UPLOADING", "TRANSCRIBING", "TRANSCRIBED", "READY"];
+const STAGES = ["UPLOADING", "TRANSCRIBING", "TRANSCRIBED", "READY"];
+const STATUS_WORDS = {
+  UPLOADING: "Uploading", TRANSCRIBING: "Listening in Tamil",
+  TRANSCRIBED: "Writing the recipe", READY: "Ready", FAILED: "Couldn't be read",
+};
 
 function showProgress(status) {
   show($("progress"), true);
   show($("progress-error"), false);
   show($("card"), false);
-  const current = STAGE_ORDER.indexOf(status);
-  document.querySelectorAll(".stages li").forEach((li, index) => {
+  const current = STAGES.indexOf(status);
+  const done = status === "READY" ? 3 : Math.max(current, 0);
+  document.querySelector(".tracker").style.setProperty("--done", done);
+  document.querySelectorAll(".tracker li").forEach((li, index) => {
     li.classList.toggle("done", index < current || status === "READY");
     li.classList.toggle("current", index === current && status !== "READY");
   });
+  $("progress-text").textContent = (STATUS_WORDS[status] || status) + (status === "READY" ? "" : "…");
 }
 
 function showProgressError(message) {
@@ -254,49 +386,97 @@ function setStartButtons(enabled) {
 
 // ---------- the recipe card ----------
 
+let openRecipeId = null;
+
+/** Ticked ingredients and steps are remembered on this phone, per recipe. */
+function loadTicks(id) {
+  try { return JSON.parse(localStorage.getItem(`andaaz-ticks-${id}`)) || { ing: [], steps: [] }; }
+  catch { return { ing: [], steps: [] }; }
+}
+function saveTicks(id, ticks) {
+  try { localStorage.setItem(`andaaz-ticks-${id}`, JSON.stringify(ticks)); } catch { /* private mode */ }
+}
+
+/** A row that can be ticked off by tapping anywhere on it. */
+function makeTickable(row, button, list, index, ticks, recipeId, label) {
+  const set = (on) => {
+    row.classList.toggle("done", on);
+    button.setAttribute("aria-pressed", String(on));
+  };
+  set(ticks[list].includes(index));
+  button.setAttribute("aria-label", label);
+  row.addEventListener("click", (event) => {
+    if (event.target.closest(".chip-ask")) return;   // the Ask chip does its own thing
+    const on = !row.classList.contains("done");
+    set(on);
+    ticks[list] = on ? [...ticks[list], index] : ticks[list].filter((i) => i !== index);
+    saveTicks(recipeId, ticks);
+  });
+}
+
 function showCard(item) {
   const recipe = item.recipe || {};
+  openRecipeId = item.recipeId;
+  const ticks = loadTicks(item.recipeId);
+
   $("card-title").textContent = recipe.title || item.title || "Untitled recipe";
-  $("card-meta").textContent = recipe.servings_guess
-    ? `Serves about ${recipe.servings_guess}` : "";
-  show($("card-meta"), Boolean(recipe.servings_guess));
+  $("card-meta").textContent = [relativeDay(item.createdAt), recipe.servings_guess ? `serves about ${recipe.servings_guess}` : ""]
+    .filter(Boolean).join(", ");
 
   // Original voice note
   const audio = $("voice-audio");
   if (item.audioUrl) { audio.src = item.audioUrl; show($("voice"), true); }
   else { audio.removeAttribute("src"); show($("voice"), false); }
 
-  // Ingredients: English and Tamil name, the cook's own words, the measured amount.
-  const rows = $("ingredient-rows");
-  rows.replaceChildren();
-  for (const ing of recipe.ingredients || []) {
-    const tr = el("tr", ing.confidence === "low" ? "low" : "");
-    const name = el("td");
+  // Ingredients: a checklist with the cook's own words and the measured amount.
+  const list = $("ingredients");
+  list.replaceChildren();
+  const ingredients = recipe.ingredients || [];
+  ingredients.forEach((ing, index) => {
+    const row = el("li", "ing" + (ing.confidence === "low" ? " low" : ""));
+    const tick = el("button", "tick");
+    tick.type = "button";
+    tick.append(icon("check"));
+
+    const name = el("div", "ing-name");
     name.append(el("span", "en", ing.name_en || ing.name_ta || "?"));
     if (ing.name_ta && ing.name_ta !== "?") name.append(el("span", "ta", ing.name_ta));
-    tr.append(name);
+    if (ing.amount_said) name.append(el("span", "said", ing.amount_said));
 
-    tr.append(el("td", "said", ing.amount_said || "Not said"));
-
-    const measured = el("td");
+    const amount = el("div", "ing-amount");
     if (ing.quantity !== null && ing.quantity !== undefined) {
-      measured.append(el("span", "", `${formatNumber(ing.quantity)} ${plural(ing.unit, ing.quantity)}`));
-      if (ing.metric_estimate) measured.append(el("span", "metric", `about ${ing.metric_estimate}`));
-    } else {
-      measured.append(el("span", "ask", "Ask the cook"));
+      amount.append(el("span", "qty", `${formatNumber(ing.quantity)} ${plural(ing.unit, ing.quantity)}`));
+      if (ing.metric_estimate) amount.append(el("span", "metric", `about ${ing.metric_estimate}`));
     }
-    tr.append(measured);
-    rows.append(tr);
-  }
+    if (ing.check_with_cook) {
+      const ask = el("button", "chip chip-ask", "Ask");
+      ask.type = "button";
+      ask.setAttribute("aria-label", `See the question about ${ing.name_en || ing.name_ta}`);
+      ask.addEventListener("click", () => jumpToQuestion(ing.check_with_cook));
+      amount.append(ask);
+    }
+    row.append(tick, name, amount);
+    makeTickable(row, tick, "ing", index, ticks, item.recipeId, `${ing.name_en || ing.name_ta} added`);
+    list.append(row);
+  });
+  $("ing-count").textContent = `${ingredients.length} items`;
 
-  // Method
+  // Method: numbered steps, tap to mark done.
   const steps = $("steps");
   steps.replaceChildren();
-  for (const step of recipe.steps || []) {
-    const li = el("li", "", step.en);
-    if (step.ta) li.append(el("span", "ta", step.ta));
-    steps.append(li);
-  }
+  const stepList = recipe.steps || [];
+  stepList.forEach((step, index) => {
+    const row = el("li", "step");
+    const num = el("button", "step-num");
+    num.type = "button";
+    const text = el("div");
+    text.append(el("span", "step-en", step.en));
+    if (step.ta) text.append(el("span", "step-ta", step.ta));
+    row.append(num, text);
+    makeTickable(row, num, "steps", index, ticks, item.recipeId, `Step ${index + 1} done`);
+    steps.append(row);
+  });
+  $("steps-count").textContent = `${stepList.length} ${stepList.length === 1 ? "step" : "steps"}`;
 
   // Questions for the cook
   const questions = $("questions");
@@ -308,15 +488,43 @@ function showCard(item) {
   show($("card"), true);
   show($("progress"), false);
   history.replaceState(null, "", `#recipe-${item.recipeId}`);
+  markOpenRow();
   $("card").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function jumpToQuestion(text) {
+  const match = [...document.querySelectorAll("#questions li")].find((li) => li.textContent === text);
+  const target = match || $("check");
+  target.scrollIntoView({ behavior: "smooth", block: "center" });
+  if (match) {
+    match.classList.add("flash");
+    setTimeout(() => match.classList.remove("flash"), 1400);
+  }
+}
+
+/** Send the questions to the cook: the phone's share sheet (WhatsApp etc.), or copy. */
+async function shareQuestions() {
+  const title = $("card-title").textContent;
+  const lines = [...document.querySelectorAll("#questions li")].map((li, i) => `${i + 1}. ${li.textContent}`);
+  const text = `A few questions about "${title}":\n${lines.join("\n")}`;
+  if (navigator.share) {
+    try { await navigator.share({ title: `Questions about ${title}`, text }); return; }
+    catch (error) { if (error.name === "AbortError") return; }
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    toast("Questions copied. Paste them into WhatsApp.");
+  } catch {
+    toast("Couldn't copy the questions on this browser.");
+  }
 }
 
 async function openRecipe(recipeId) {
   try {
     const item = await api(`/recipes/${recipeId}`);
     if (item.status === "READY") showCard(item);
-    else { showProgress(item.status); if (item.status !== "FAILED") followProgress(recipeId);
-           else showProgressError(item.failureReason || "This recording couldn't be turned into a recipe."); }
+    else if (item.status === "FAILED") showProgressError(item.failureReason || "This recording couldn't be turned into a recipe.");
+    else { showProgress(item.status); startProgressClock(); followProgress(recipeId); }
   } catch (error) {
     showProgressError(error.message);
   }
@@ -324,30 +532,38 @@ async function openRecipe(recipeId) {
 
 // ---------- the family's recipes ----------
 
-const STATUS_WORDS = {
-  UPLOADING: "Uploading", TRANSCRIBING: "Listening in Tamil",
-  TRANSCRIBED: "Writing the recipe", READY: "Ready", FAILED: "Couldn't be read",
-};
+const CHIP_CLASS = { READY: "chip-ready", FAILED: "chip-failed" };
+
+function markOpenRow() {
+  document.querySelectorAll(".recipe-row").forEach((row) =>
+    row.classList.toggle("is-open", row.dataset.id === openRecipeId));
+}
 
 async function loadList() {
   const list = $("recipe-list");
   try {
     const { items } = await api("/recipes");
     list.replaceChildren();
+    list.setAttribute("aria-busy", "false");
     show($("list-empty"), items.length === 0);
+    $("family-count").textContent = items.length ? `${items.length} saved` : "";
     for (const item of items) {
-      const button = el("button");
-      button.type = "button";
-      button.append(el("span", "recipe-name", (item.recipe && item.recipe.title) || item.title || "Untitled recipe"));
-      const date = item.createdAt ? new Date(item.createdAt) : null;
-      button.append(el("span", "recipe-date", date ? date.toLocaleDateString(undefined, { day: "numeric", month: "short" }) : ""));
-      if (item.status !== "READY") button.append(el("span", "recipe-status", STATUS_WORDS[item.status] || item.status));
-      button.addEventListener("click", () => openRecipe(item.recipeId));
+      const row = el("button", "recipe-row");
+      row.type = "button";
+      row.dataset.id = item.recipeId;
+      row.append(el("span", "recipe-name", (item.recipe && item.recipe.title) || item.title || "Untitled recipe"));
+      const meta = el("span", "recipe-meta");
+      meta.append(el("span", `chip ${CHIP_CLASS[item.status] || "chip-busy"}`, STATUS_WORDS[item.status] || item.status));
+      meta.append(el("span", "", relativeDay(item.createdAt)));
+      row.append(meta, icon("chevron"));
+      row.addEventListener("click", () => openRecipe(item.recipeId));
       const li = el("li");
-      li.append(button);
+      li.append(row);
       list.append(li);
     }
+    markOpenRow();
   } catch (error) {
+    list.setAttribute("aria-busy", "false");
     list.replaceChildren(el("li", "error", `The family's recipes couldn't load: ${error.message}`));
   }
 }
@@ -355,17 +571,25 @@ async function loadList() {
 // ---------- start ----------
 
 drawKolam();
+enableDragAndDrop();
 $("record-btn").addEventListener("click", startRecording);
 $("stop-btn").addEventListener("click", () => stopRecording(false));
 $("cancel-btn").addEventListener("click", () => stopRecording(true));
 $("upload-btn").addEventListener("click", () => $("file-input").click());
-$("file-input").addEventListener("change", onFileChosen);
+$("file-input").addEventListener("change", (event) => {
+  const file = event.target.files[0];
+  event.target.value = "";          // lets the same file be chosen again
+  useFile(file);
+});
+$("share-btn").addEventListener("click", shareQuestions);
 $("new-btn").addEventListener("click", () => {
   show($("card"), false);
+  openRecipeId = null;
+  markOpenRow();
   $("title").value = "";
   history.replaceState(null, "", location.pathname);
   $("start").scrollIntoView({ behavior: "smooth" });
-  $("title").focus();
+  $("title").focus({ preventScroll: true });
 });
 loadList();
 const linked = location.hash.match(/^#recipe-([\w-]+)$/);
