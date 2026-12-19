@@ -8,6 +8,13 @@ The hackathon writeup must list every AI tool used. Keep this file current.
 |------|-------------|
 | Claude Code (Anthropic) | Coding assistant: wrote and explained code, the SAM template, IAM policies and project docs. |
 
+## Used to make the demo video
+
+| Tool | What it did |
+|------|-------------|
+| Kokoro TTS (open source, run locally) | Read the English voiceover. |
+| Whisper (OpenAI's open-source speech model, run locally) | Timed the voiceover words so on-screen captions land on the right word. |
+
 ## Used inside the product
 
 | Tool | What it does in Andaaz |
