@@ -35,9 +35,12 @@ def by_name(recipe):
 
 # ---------- measures.json ----------
 
-def test_every_unit_is_marked_starting_guess():
+def test_every_household_unit_is_marked_starting_guess():
+    # Household measures are guesses until the family measures them;
+    # only kilo and litre are exact.
     for unit in measures.load_measures()["units"]:
-        assert unit["status"] == "starting guess"
+        expected = "exact" if unit["unit_en"] in ("kilo", "litre") else "starting guess"
+        assert unit["status"] == expected
 
 
 def test_required_units_and_numbers_exist():
@@ -70,6 +73,27 @@ def test_lookup_tool():
     assert result["units"][0]["estimate"] == "200 ml"
     assert result["units"][1]["found"] is False
     assert result["numbers"][0]["value"] == 1.5
+
+
+# ---------- fraction words with kilo and litre ----------
+
+@pytest.mark.parametrize("said, grams", [
+    ("kaal kilo", "250 g"), ("arai kilo", "500 g"), ("mukkaal kilo", "750 g"),
+    ("கால் கிலோ", "250 g"), ("அரை கிலோ", "500 g"), ("முக்கால் கிலோ", "750 g"),
+    ("onnarai kilo", "1500 g"), ("ஒன்றரை கிலோ", "1500 g"),
+])
+def test_fraction_of_a_kilo(said, grams):
+    recipe = sanity.check_recipe(fallback.extract(f"{said} வெல்லம் போடவும்"))
+    jaggery = by_name(recipe)["jaggery"]
+    assert jaggery["unit"] == "kilo"
+    assert jaggery["metric_estimate"] == grams
+    assert jaggery["confidence"] == "high"          # a kilo is exact
+    assert not any("kilo" in q for q in recipe["questions_for_cook"])
+
+
+def test_half_a_litre_and_capitals():
+    recipe = sanity.check_recipe(fallback.extract("Arai Liter பால் ஊற்றவும்"))
+    assert by_name(recipe)["milk"]["metric_estimate"] == "500 ml"
 
 
 # ---------- fallback extractor on the real test transcript ----------
@@ -131,6 +155,45 @@ def test_normal_amounts_are_not_flagged():
     ]})
     sanity.check_recipe(recipe)
     assert all(i["confidence"] == "high" for i in recipe["ingredients"])
+
+
+def test_over_five_kilos_is_a_question_not_a_fact():
+    transcript = "ஆறு கிலோ அரிசி போடவும்"
+    recipe = sanity.check_recipe(fallback.extract(transcript), transcript)
+    rice = by_name(recipe)["rice"]
+    assert rice["metric_estimate"] == "6000 g"
+    assert rice["confidence"] == "low"
+    assert "over 5 kg" in rice["check_with_cook"]
+    assert rice["check_with_cook"] in recipe["questions_for_cook"]
+
+
+def test_over_five_litres_from_bedrock_is_flagged():
+    # Bedrock writes its own metric text, so check its wording too.
+    recipe = normalize_recipe({"ingredients": [
+        {"name_en": "milk", "quantity": 6, "unit": "litre", "metric_estimate": "about 6 litres", "confidence": "high"},
+        {"name_en": "oil", "quantity": 2.5, "unit": "kg", "metric_estimate": "2.5 kg", "confidence": "high"},
+    ]})
+    sanity.check_recipe(recipe)
+    items = by_name(recipe)
+    assert items["milk"]["confidence"] == "low" and "over 5 litres" in items["milk"]["check_with_cook"]
+    assert items["oil"]["confidence"] == "high"     # 2.5 kg is fine
+
+
+def test_exactly_five_kilos_is_not_flagged():
+    recipe = normalize_recipe({"ingredients": [
+        {"name_en": "rice", "quantity": 5, "unit": "kilo", "metric_estimate": "5000 g", "confidence": "high"}]})
+    sanity.check_recipe(recipe)
+    assert recipe["ingredients"][0]["confidence"] == "high"
+
+
+def test_huge_amount_is_asked_about_only_once():
+    recipe = normalize_recipe({"ingredients": [
+        {"name_en": "milk", "quantity": 12, "unit": "glass", "metric_estimate": "2400 ml", "confidence": "high"},
+        {"name_en": "sugar", "quantity": 30, "unit": "kilo", "metric_estimate": "30000 g", "confidence": "high"}]})
+    sanity.check_recipe(recipe)
+    sugar = by_name(recipe)["sugar"]
+    assert sugar["confidence"] == "low"
+    assert "over 5 kg" not in sugar["check_with_cook"]   # check 2 already asked
 
 
 # ---------- recipe shape and storage ----------

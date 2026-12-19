@@ -44,7 +44,9 @@ def tokenize(text):
 
 def _longest_prefix_match(word, entries):
     """Return the entry whose word starts `word` (longest match wins), or None.
-    Prefix matching lets "அரிசிக்கு" (for rice) match "அரிசி" (rice)."""
+    Prefix matching lets "அரிசிக்கு" (for rice) match "அரிசி" (rice).
+    Lower-casing lets "Kilo" match "kilo" (Tamil letters have no case)."""
+    word = word.lower()
     best, best_len = None, 0
     for entry in entries:
         for w in entry["words"]:
@@ -54,8 +56,9 @@ def _longest_prefix_match(word, entries):
 
 
 def number_value(word):
-    """'ஒன்றரை' -> 1.5, '15' -> 15, 'அரிசி' -> None. Exact match only, so
-    'கால்' (quarter) doesn't fire inside a longer word."""
+    """'ஒன்றரை' -> 1.5, 'kaal' -> 0.25, '15' -> 15, 'அரிசி' -> None. Exact match
+    only, so 'கால்' (quarter) doesn't fire inside a longer word."""
+    word = word.lower()
     if re.fullmatch(r"\d+(\.\d+)?", word):
         value = float(word)
         return int(value) if value.is_integer() else value
@@ -66,7 +69,7 @@ def number_value(word):
 
 
 def find_unit(word):
-    """'கிளாஸ்ல' -> the glass entry from measures.json, else None."""
+    """'கிளாஸ்ல' -> the glass entry, 'kilo' -> the kilo entry, else None."""
     return _longest_prefix_match(word, load_measures()["units"])
 
 
@@ -86,7 +89,8 @@ def find_ingredient(word):
 
 
 def metric_text(quantity, unit_entry):
-    """1.5 x glass(200 ml) -> '300 ml'. None if either is unknown."""
+    """1.5 x glass(200 ml) -> '300 ml'; 0.25 x kilo(1000 g) -> '250 g'.
+    None if either is unknown."""
     if quantity is None or unit_entry is None:
         return None
     amount = quantity * unit_entry["estimate"]

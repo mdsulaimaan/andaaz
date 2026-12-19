@@ -131,9 +131,10 @@ def find_ingredients(transcript):
                     name_ta=name_ta, name_en=name_en, amount_said=said,
                     quantity=value, unit=unit["unit_en"],
                     metric_estimate=measures.metric_text(value, unit),
-                    # A known ingredient with a known measure is still only
-                    # "medium": the measure size is a starting guess.
-                    confidence="medium" if known else "low",
+                    # A known ingredient with a household measure is only
+                    # "medium" (the measure size is a starting guess); with
+                    # kilo or litre it is "high", because those are exact.
+                    confidence=("high" if unit["status"] == "exact" else "medium") if known else "low",
                     check_with_cook=question,
                 )
             i = after + 1
@@ -186,7 +187,8 @@ def extract(transcript_ta, title=None):
         add_question(recipe, ingredient["check_with_cook"])
     used_units = {i["unit"] for i in recipe["ingredients"] if i["unit"]}
     for entry in measures.load_measures()["units"]:
-        if entry["unit_en"] in used_units:
+        # Only household measures need checking; a kilo is always 1000 g.
+        if entry["unit_en"] in used_units and entry["status"] != "exact":
             add_question(recipe, f"How big is your {entry['unit_en']} ({entry['words'][0]})? "
                                  f"We guessed {entry['estimate']} {entry['metric_unit']}.")
     add_question(recipe, "How many people does this serve?")

@@ -1,5 +1,5 @@
 {
-  "_about": "Tamil household measures and number words. EVERY metric estimate below is a STARTING GUESS. On Sunday the family measures the real glass, ladle, spoon, handful etc. with a measuring jug or kitchen scale and replaces the numbers here. Words are matched at the start of a spoken word, so கிளாஸ் also matches கிளாஸ்ல.",
+  "_about": "Tamil household measures and number words. Every household measure below is a STARTING GUESS (kilo and litre are exact). On Sunday the family measures the real glass, ladle, spoon, handful etc. with a measuring jug or kitchen scale and replaces the numbers here. Words are matched at the start of a spoken word, so கிளாஸ் also matches கிளாஸ்ல.",
 
   "units": [
     {"words": ["கிளாஸ்", "க்ளாஸ்"], "unit_en": "glass", "estimate": 200, "metric_unit": "ml", "status": "starting guess"},
@@ -13,7 +13,9 @@
     {"words": ["சிட்டிகை"], "unit_en": "pinch", "estimate": 0.5, "metric_unit": "g", "status": "starting guess"},
     {"words": ["படி"], "unit_en": "padi (old measure)", "estimate": 1344, "metric_unit": "ml", "status": "starting guess"},
     {"words": ["உழக்கு"], "unit_en": "uzhakku (old measure, 1/4 padi)", "estimate": 336, "metric_unit": "ml", "status": "starting guess"},
-    {"words": ["ஆழாக்கு"], "unit_en": "aazhakku (old measure, 1/8 padi)", "estimate": 168, "metric_unit": "ml", "status": "starting guess"}
+    {"words": ["ஆழாக்கு"], "unit_en": "aazhakku (old measure, 1/8 padi)", "estimate": 168, "metric_unit": "ml", "status": "starting guess"},
+    {"words": ["கிலோ", "kilo", "kg"], "unit_en": "kilo", "estimate": 1000, "metric_unit": "g", "status": "exact"},
+    {"words": ["லிட்டர்", "லிட்டர", "liter", "litre", "ltr"], "unit_en": "litre", "estimate": 1000, "metric_unit": "ml", "status": "exact"}
   ],
 
   "numbers": [
@@ -27,10 +29,10 @@
     {"words": ["எட்டு"], "value": 8},
     {"words": ["ஒன்பது"], "value": 9},
     {"words": ["பத்து"], "value": 10},
-    {"words": ["அரை"], "value": 0.5},
-    {"words": ["கால்"], "value": 0.25},
-    {"words": ["முக்கால்"], "value": 0.75},
-    {"words": ["ஒன்றரை", "ஒண்ணரை", "ஒன்னரை"], "value": 1.5},
+    {"words": ["அரை", "arai"], "value": 0.5},
+    {"words": ["கால்", "kaal"], "value": 0.25},
+    {"words": ["முக்கால்", "mukkaal", "mukkal"], "value": 0.75},
+    {"words": ["ஒன்றரை", "ஒண்ணரை", "ஒன்னரை", "onnarai", "onrarai", "onnara"], "value": 1.5},
     {"words": ["இரண்டரை", "ரெண்டரை"], "value": 2.5}
   ],
 

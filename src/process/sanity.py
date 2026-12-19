@@ -12,6 +12,17 @@ from recipe import add_question
 MAX_GLASS_LIKE = 10        # more than 10 glasses/cups of anything is unlikely
 MAX_ANY_QUANTITY = 20      # more than 20 of any measure is unlikely
 MAX_WATER_RATIO = 5        # water more than ~5x the rice/flour is unlikely
+MAX_HOME_GRAMS = 5000      # one ingredient over 5 kg is unlikely at home
+MAX_HOME_ML = 5000         # one ingredient over 5 litres is unlikely at home
+
+# Metric units we can read, turned into grams or millilitres.
+METRIC_UNITS = {
+    "g": ("g", 1), "gram": ("g", 1), "grams": ("g", 1),
+    "kg": ("g", 1000), "kilo": ("g", 1000), "kilos": ("g", 1000),
+    "ml": ("ml", 1),
+    "l": ("ml", 1000), "litre": ("ml", 1000), "litres": ("ml", 1000),
+    "liter": ("ml", 1000), "liters": ("ml", 1000),
+}
 
 GLASS_LIKE_UNITS = ("glass", "tumbler", "cup", "padi")
 WATER_WORDS = ("water",)
@@ -35,6 +46,16 @@ def _metric_ml(ingredient):
         return None
     value = float(match.group(1))
     return value * 1000 if match.group(2).lower() == "l" else value
+
+
+def _metric_amount(ingredient):
+    """'250 g' -> (250.0, 'g'); '1.5 kg' -> (1500.0, 'g'); '6 litres' -> (6000.0, 'ml').
+    Anything we can't read -> (None, None)."""
+    match = re.search(r"(\d+(?:\.\d+)?)\s*([a-z]+)\b", str(ingredient.get("metric_estimate") or "").lower())
+    if not match or match.group(2) not in METRIC_UNITS:
+        return None, None
+    kind, factor = METRIC_UNITS[match.group(2)]
+    return float(match.group(1)) * factor, kind
 
 
 def _repeated_word_then_big_number(text):
@@ -74,6 +95,7 @@ def check_recipe(recipe, transcript_ta=""):
             _flag(recipe, ingredient, f"Did the cook say {number / 10:g} {unit} or {number}?")
 
     # 2) Amounts too big for home cooking.
+    flagged_big = set()      # so check 4 doesn't ask the same thing twice
     for ingredient in ingredients:
         quantity, unit = ingredient.get("quantity"), (ingredient.get("unit") or "").lower()
         if quantity is None:
@@ -81,9 +103,11 @@ def check_recipe(recipe, transcript_ta=""):
         if any(u in unit for u in GLASS_LIKE_UNITS) and quantity > MAX_GLASS_LIKE:
             _flag(recipe, ingredient, f"Did the cook really mean {quantity:g} {_unit_name(ingredient)} "
                                       f"of {ingredient.get('name_en') or ingredient.get('name_ta')}? That's a lot for home cooking.")
+            flagged_big.add(id(ingredient))
         elif quantity > MAX_ANY_QUANTITY:
             _flag(recipe, ingredient, f"Is {quantity:g} {_unit_name(ingredient)} of "
                                       f"{ingredient.get('name_en') or ingredient.get('name_ta')} right?")
+            flagged_big.add(id(ingredient))
 
     # 3) Water much more than the rice or flour.
     def has(ingredient, words):
@@ -97,5 +121,17 @@ def check_recipe(recipe, transcript_ta=""):
             if ratio > MAX_WATER_RATIO:
                 _flag(recipe, water, f"Water is about {ratio:.0f} times the {grain['name_en']} - "
                                      f"is that right, or did the cook say less?")
+
+    # 4) One ingredient over 5 kg or 5 litres: ask the cook instead of
+    #    showing it as fact (it is usually a mis-heard number or unit).
+    for ingredient in ingredients:
+        amount, kind = _metric_amount(ingredient)
+        if amount is None or id(ingredient) in flagged_big:
+            continue
+        limit, limit_text = (MAX_HOME_GRAMS, "5 kg") if kind == "g" else (MAX_HOME_ML, "5 litres")
+        if amount > limit:
+            name = ingredient.get("name_en") or ingredient.get("name_ta")
+            _flag(recipe, ingredient, f"Is it really {ingredient['metric_estimate']} of {name}? "
+                                      f"That's over {limit_text} for a home recipe.")
 
     return recipe
