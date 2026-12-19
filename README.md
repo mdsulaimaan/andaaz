@@ -1,5 +1,7 @@
 # Andaaz
 
+Live: https://main.d1t6nwurdx18g7.amplifyapp.com
+
 கை அளவு · measured by hand
 
 Andaaz is the Hindi word for a cook's by-feel estimate; கை அளவு (kai alavu) is the Tamil way of saying the same thing.
@@ -37,6 +39,31 @@ Amazon Translate turns the Tamil into English for the steps and for any ingredie
 
 The recipe step is a hybrid. Rules and a Tamil measures list decide the ingredients and amounts, so no amount is ever guessed by AI. Amazon Bedrock (Amazon Nova Lite, called inside the Sydney region) runs through a Strands agent and rewrites each of the cook's Tamil sentences as a clear English step. A code check then rejects any step that mentions an ingredient or action the cook didn't say, and uses the Amazon Translate version instead. I set it up this way after an early test where the model wrote the whole recipe: it invented "soak" and "drain" steps and called chilli "pepper". One switch in the template turns Bedrock off, and Andaaz keeps working on rules and Translate alone.
 
+The real flow, as `template.yaml` wires it:
+
+```mermaid
+flowchart TD
+  family(["Family's browser"]) -->|"loads the page"| amplify["AWS Amplify Hosting: web/"]
+  family -->|"POST /recipes, GET /recipes, GET /recipes/{id}"| api["API Gateway HTTP API (CORS: the Amplify site only; 5 requests/s)"]
+  api --> create["Lambda: CreateRecipe"]
+  api --> get["Lambda: GetRecipe"]
+  api --> list["Lambda: ListRecipes"]
+  create -->|"saves a new recipe"| ddb[("DynamoDB: Recipes table")]
+  create -->|"returns a presigned upload link"| family
+  family -->|"PUT the voice note"| audio[("S3: audio/")]
+  audio -->|"ObjectCreated on audio/"| start["Lambda: TranscribeStart"]
+  start -->|"StartTranscriptionJob, ta-IN"| transcribe["Amazon Transcribe"]
+  transcribe -->|"writes the transcript"| transcripts[("S3: transcripts/")]
+  transcribe -->|"Transcribe Job State Change"| eb["Amazon EventBridge rule"]
+  eb --> process["Lambda: Process (rules + sanity checks)"]
+  process -->|"reads"| transcripts
+  process -->|"Tamil to English"| translate["Amazon Translate"]
+  process -->|"clearer English steps (UseBedrock=true)"| bedrock["Amazon Bedrock: Nova Lite"]
+  process -->|"saves the recipe card"| ddb
+  get -->|"reads the recipe, signs a playback link"| ddb
+  list -->|"reads only the IDs asked for"| ddb
+```
+
 ## Accuracy test
 
 Andaaz got every amount right except one, across 3 real family recipes with about 30 ingredients. While each dish was cooked, my mom used her usual measures, and I compared her real amounts with what Andaaz put on the recipe card.
@@ -56,3 +83,66 @@ The one miss was "kaal kilo", a quarter kilo (250 g), which came out as 15 kg. I
 * Let the family measure their own glass, ladle and spoon once, so every "about 200 ml" becomes their real kitchen measure instead of a starting guess.
 * Let the cook answer the "check with the cook" questions with a second voice note, and update the recipe on its own.
 * Add Hindi and other Indian languages that Transcribe supports, so more families can save their festive recipes.
+
+## Run it yourself
+
+What you need:
+
+* An AWS account. Everything runs in ap-southeast-2 (Sydney).
+* AWS CLI v2, signed in with `aws login`.
+* AWS SAM CLI.
+* Python 3.12.
+
+1. Create the deploy role, once. Plain `aws login` credentials can't deploy a template that uses the SAM transform, so SAM deploys through the `andaaz-deployer` role, which only your own login may use. Its permissions are in `infra/deployer/`.
+
+   ```bash
+   ./infra/deployer/create_deployer_role.sh
+   ```
+
+   Then add the `andaaz` profile that `samconfig.toml` uses to `~/.aws/config`, with your own account ID:
+
+   ```ini
+   [profile andaaz]
+   role_arn = arn:aws:iam::<ACCOUNT_ID>:role/andaaz-deployer
+   source_profile = default
+   role_session_name = andaaz-deploy
+   region = ap-southeast-2
+   ```
+
+2. Put the web page on Amplify Hosting. The script uses your normal `aws login` session, creates the Amplify app and its `main` branch the first time, and prints the live address.
+
+   ```bash
+   ./scripts/deploy_web.sh
+   ```
+
+3. In `samconfig.toml`, set `WebOrigin` to that address (it is the only site allowed to call the API and upload audio). Set `UseBedrock=false` if your account has no Bedrock access. Then build and deploy the backend; `samconfig.toml` already holds the stack name, region and profile.
+
+   ```bash
+   sam validate
+   sam build
+   sam deploy
+   ```
+
+4. Copy the `ApiUrl` that `sam deploy` prints into `web/config.js`, then deploy the page again:
+
+   ```bash
+   aws cloudformation describe-stacks --stack-name andaaz --region ap-southeast-2 --profile andaaz --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" --output text
+   ```
+
+   ```bash
+   ./scripts/deploy_web.sh
+   ```
+
+5. Run the tests:
+
+   ```bash
+   python3.12 -m venv .venv
+   ```
+
+   ```bash
+   .venv/bin/pip install -r requirements-dev.txt -r src/process/requirements.txt
+   ```
+
+   ```bash
+   .venv/bin/python -m pytest
+   ```
