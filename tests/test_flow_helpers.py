@@ -11,8 +11,13 @@ process = load_lambda("process")
 
 
 def test_all_requested_file_types_are_accepted():
-    for ext in ["webm", "ogg", "opus", "m4a", "mp3", "mp4", "wav", "flac", "amr"]:
+    for ext in ["webm", "ogg", "opus", "m4a", "mp3", "mp4", "wav", "amr"]:
         assert ext in api.AUDIO_TYPES
+
+
+def test_flac_is_not_accepted():
+    # Its length can't be checked safely before paying Transcribe.
+    assert "flac" not in api.AUDIO_TYPES
 
 
 def test_opus_is_sent_to_transcribe_as_ogg():

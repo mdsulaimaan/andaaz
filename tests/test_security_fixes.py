@@ -1,4 +1,4 @@
-"""Tests for the security fixes: no table scan, the daily limit, the 20 MB limit.
+"""Tests for the security fixes: no table scan, the daily limit of new recipes.
 
 Fake tables and clients stand in for AWS, so nothing here reaches the real account.
 """
@@ -10,7 +10,6 @@ from botocore.exceptions import ClientError
 from helpers import load_lambda
 
 api = load_lambda("api")
-start = load_lambda("transcribe_start")
 
 ID_A = "1b409c03-0999-40f9-a1ae-e7640ecae6b3"
 ID_B = "63303522-cf76-45a3-8d02-657c041f58ae"
@@ -131,59 +130,4 @@ def test_other_dynamodb_errors_are_not_hidden():
     raise AssertionError("expected the error to be raised")
 
 
-# ---------- the 20 MB limit before Transcribe ----------
-
-class FakeStartTable:
-    def __init__(self):
-        self.updates = []
-
-    def get_item(self, Key):
-        return {"Item": {"recipeId": Key["recipeId"], "mediaFormat": "m4a", "language": "ta-IN"}}
-
-    def update_item(self, **kwargs):
-        self.updates.append(kwargs["ExpressionAttributeValues"])
-
-
-class FakeTranscribe:
-    class exceptions:
-        class ConflictException(Exception):
-            pass
-
-    def __init__(self):
-        self.jobs = []
-
-    def start_transcription_job(self, **kwargs):
-        self.jobs.append(kwargs["TranscriptionJobName"])
-
-
-class FakeS3:
-    def __init__(self):
-        self.deleted = []
-
-    def delete_object(self, Bucket, Key):
-        self.deleted.append(Key)
-
-
-def run_upload(monkeypatch, size):
-    table, transcribe, s3 = FakeStartTable(), FakeTranscribe(), FakeS3()
-    monkeypatch.setattr(start, "_table", table)
-    monkeypatch.setattr(start, "_transcribe", transcribe)
-    monkeypatch.setattr(start, "_s3", s3)
-    event = {"Records": [{"s3": {"bucket": {"name": "b"},
-                                 "object": {"key": f"audio/{ID_A}.m4a", "size": size}}}]}
-    start.handler(event, None)
-    return table, transcribe, s3
-
-
-def test_big_upload_is_refused_before_transcribe(monkeypatch):
-    table, transcribe, s3 = run_upload(monkeypatch, start.MAX_AUDIO_BYTES + 1)
-    assert transcribe.jobs == []
-    assert s3.deleted == [f"audio/{ID_A}.m4a"]
-    assert table.updates[-1][":status"] == "FAILED"
-
-
-def test_upload_of_exactly_20_mb_is_transcribed(monkeypatch):
-    table, transcribe, s3 = run_upload(monkeypatch, start.MAX_AUDIO_BYTES)
-    assert transcribe.jobs == [ID_A]
-    assert s3.deleted == []
-    assert table.updates[-1][":status"] == "TRANSCRIBING"
+# The 20 MB limit and the listening allowance are tested in test_transcribe_start.py.

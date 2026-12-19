@@ -161,10 +161,13 @@ Resources:
             - Effect: Allow
               Action: dynamodb:GetItem
               Resource: !GetAtt RecipesTable.Arn
-            # Needed to sign the playback link for audio/ files only.
+            # Needed to sign the playback link for voice notes only
+            # (checked/ = measured copies; audio/ = recipes made before that).
             - Effect: Allow
               Action: s3:GetObject
-              Resource: !Sub arn:aws:s3:::andaaz-voicenotes-${AWS::AccountId}-${AWS::Region}/audio/*
+              Resource:
+                - !Sub arn:aws:s3:::andaaz-voicenotes-${AWS::AccountId}-${AWS::Region}/checked/*
+                - !Sub arn:aws:s3:::andaaz-voicenotes-${AWS::AccountId}-${AWS::Region}/audio/*
       Events:
         Get:
           Type: HttpApi
@@ -201,6 +204,9 @@ Resources:
     Properties:
       CodeUri: src/transcribe_start/
       Handler: app.handler
+      # It reads the whole voice note (up to 20 MB) to measure its length.
+      MemorySize: 256
+      Timeout: 30
       Policies:
         - Statement:
             - Effect: Allow
@@ -209,15 +215,20 @@ Resources:
             - Effect: Allow
               Action: transcribe:StartTranscriptionJob
               Resource: !Sub arn:aws:transcribe:${AWS::Region}:${AWS::AccountId}:transcription-job/*
-            # Transcribe reads the audio and writes the transcript using
-            # this function's permissions.
+            # Reads each upload to measure it, saves the measured copy to
+            # checked/, and Transcribe reads that copy and writes the
+            # transcript using this function's permissions.
             - Effect: Allow
               Action: s3:GetObject
-              Resource: !Sub arn:aws:s3:::andaaz-voicenotes-${AWS::AccountId}-${AWS::Region}/audio/*
+              Resource:
+                - !Sub arn:aws:s3:::andaaz-voicenotes-${AWS::AccountId}-${AWS::Region}/audio/*
+                - !Sub arn:aws:s3:::andaaz-voicenotes-${AWS::AccountId}-${AWS::Region}/checked/*
             - Effect: Allow
               Action: s3:PutObject
-              Resource: !Sub arn:aws:s3:::andaaz-voicenotes-${AWS::AccountId}-${AWS::Region}/transcripts/*
-            # Deletes uploads over 20 MB instead of transcribing them.
+              Resource:
+                - !Sub arn:aws:s3:::andaaz-voicenotes-${AWS::AccountId}-${AWS::Region}/transcripts/*
+                - !Sub arn:aws:s3:::andaaz-voicenotes-${AWS::AccountId}-${AWS::Region}/checked/*
+            # Deletes each upload once it is measured (or refused).
             - Effect: Allow
               Action: s3:DeleteObject
               Resource: !Sub arn:aws:s3:::andaaz-voicenotes-${AWS::AccountId}-${AWS::Region}/audio/*

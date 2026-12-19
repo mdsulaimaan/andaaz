@@ -46,7 +46,6 @@ AUDIO_TYPES = {
     "mp3": ("mp3", "audio/mpeg"),
     "mp4": ("mp4", "audio/mp4"),
     "wav": ("wav", "audio/wav"),
-    "flac": ("flac", "audio/flac"),
     "amr": ("amr", "audio/amr"),
 }
 

@@ -51,8 +51,10 @@ flowchart TD
   create -->|"saves a new recipe"| ddb[("DynamoDB: Recipes table")]
   create -->|"returns a presigned upload link"| family
   family -->|"PUT the voice note"| audio[("S3: audio/")]
-  audio -->|"ObjectCreated on audio/"| start["Lambda: TranscribeStart"]
+  audio -->|"ObjectCreated on audio/"| start["Lambda: TranscribeStart (measures the length, daily minutes limit)"]
+  start -->|"saves the measured copy"| checked[("S3: checked/")]
   start -->|"StartTranscriptionJob, ta-IN"| transcribe["Amazon Transcribe"]
+  transcribe -->|"reads"| checked
   transcribe -->|"writes the transcript"| transcripts[("S3: transcripts/")]
   transcribe -->|"Transcribe Job State Change"| eb["Amazon EventBridge rule"]
   eb --> process["Lambda: Process (rules + sanity checks)"]
@@ -63,6 +65,8 @@ flowchart TD
   get -->|"reads the recipe, signs a playback link"| ddb
   list -->|"reads only the IDs asked for"| ddb
 ```
+
+Transcribe is paid by the minute, and a small file can hold hours of quiet audio, so the file size alone can't cap the cost. Before starting a job, TranscribeStart reads how long the voice note really is by counting its audio frames, not by trusting a length written in the file. It refuses notes over 15 minutes and stops for the day after 30 minutes of audio in total. Transcribe only reads the measured copy in `checked/`, which no upload link can write to, so a longer file can't be swapped in after the check. Together with 30 new recipes a day, this keeps a bad day at about a dollar.
 
 ## Accuracy test
 

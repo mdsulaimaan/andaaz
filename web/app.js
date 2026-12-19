@@ -12,7 +12,7 @@ const SAVED_KEY = "andaaz-recipes";          // recipe IDs this browser knows
 const MAX_SAVED = 50;
 
 // The file types the API accepts.
-const ALLOWED = ["webm", "ogg", "opus", "m4a", "mp3", "mp4", "wav", "flac", "amr"];
+const ALLOWED = ["webm", "ogg", "opus", "m4a", "mp3", "mp4", "wav", "amr"];
 
 const $ = (id) => document.getElementById(id);
 const SVG_NS = "http://www.w3.org/2000/svg";
