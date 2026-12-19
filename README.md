@@ -72,7 +72,7 @@ The one miss was "kaal kilo", a quarter kilo (250 g), which came out as 15 kg. I
 
 ## AI tools used
 
-* Claude (Anthropic): helped me with the AWS SAM template and the IAM policies.
+* Claude (Anthropic): helped me with the AWS SAM template and the IAM policies and with correcting code errors and security.
 * Amazon Transcribe: the speech-to-text inside the app.
 * Amazon Translate: turns the Tamil steps and unknown ingredient names into English.
 * Amazon Bedrock with Amazon Nova Lite: rewrites each step in clear English. It does not decide ingredients or amounts.
