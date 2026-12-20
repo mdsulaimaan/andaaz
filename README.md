@@ -41,6 +41,17 @@ Amazon Translate turns the Tamil into English for the steps and for any ingredie
 
 The recipe step is a hybrid. Rules and a Tamil measures list decide the ingredients and amounts, so no amount is ever guessed by AI. Amazon Bedrock (Amazon Nova Lite, called inside the Sydney region) runs through a Strands agent and rewrites each of the cook's Tamil sentences as a clear English step. A code check then rejects any step that mentions an ingredient or action the cook didn't say, and uses the Amazon Translate version instead. I set it up this way after an early test where the model wrote the whole recipe: it invented "soak" and "drain" steps and called chilli "pepper". One switch in the template turns Bedrock off, and Andaaz keeps working on rules and Translate alone.
 
+### Fallback routing
+
+Bedrock writes the English for every step, but it never gets the last word. Each step takes the first route that works:
+
+1. **Bedrock's English**, if it passes the code check. The check rejects a step that adds an ingredient, measure, number or cooking action that isn't in that Tamil sentence, changes the dish (tomato rice into "tomato curry"), leaves out an ingredient, or adds a "not" or "without" the cook didn't say.
+2. **Bedrock's second try.** A rejected step goes back to the agent once, with the reason.
+3. **Amazon Translate's English.** Used for a step that fails twice, and for every step if Bedrock is down, times out or sends back something unusable.
+4. **Rules only.** With `UseBedrock=false` in `samconfig.toml`, Bedrock is never called and the steps use Amazon Translate.
+
+The ingredients, amounts and "check with the cook" questions come from the rules on every route, so they are the same whichever route a step took. The card's notes say which steps fell back and why.
+
 The real flow, as `template.yaml` wires it:
 
 ```mermaid
@@ -86,7 +97,6 @@ The one miss was "kaal kilo", a quarter kilo (250 g), which came out as 15 kg. I
 
 ## What's next
 
-* Turn on the Bedrock agent fully, so the recipe card reads more naturally.
 * Let the family measure their own glass, ladle and spoon once, so every "about 200 ml" becomes their real kitchen measure instead of a starting guess.
 * Let the cook answer the "check with the cook" questions with a second voice note, and update the recipe on its own.
 * Add Hindi and other Indian languages that Transcribe supports, so more families can save their festive recipes.

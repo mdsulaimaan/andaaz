@@ -91,12 +91,13 @@ def find_vague(word):
 
 def find_ingredient(word):
     """'அரிசிக்கு' -> (the matched Tamil word 'அரிசி', the entry), else (None, None)."""
-    best_word, best_entry = None, None
+    best_word, best_entry, best_len = None, None, 0
     for entry in load_ingredients():
-        for w in entry["words"]:
-            w = w.replace(" ", "")   # several-word names were joined by tokenize()
-            if word.startswith(w) and (best_word is None or len(w) > len(best_word)):
-                best_word, best_entry = w, entry
+        for name in entry["words"]:
+            joined = name.replace(" ", "")   # several-word names were joined by tokenize()
+            if word.startswith(joined) and len(joined) > best_len:
+                # Give back the name as written ("கரம் மசாலா"), for the card.
+                best_word, best_entry, best_len = name, entry, len(joined)
     return best_word, best_entry
 
 

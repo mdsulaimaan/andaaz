@@ -279,7 +279,8 @@ def test_agent_step_with_a_number_from_another_sentence_is_rejected():
     draft = "Now add the rice soaked 1/2 hour before, stir for 2 minutes and add hot water."
     ingredients = [{"name_en": "rice"}, {"name_en": "water"}]
     shifted = "For one cup of rice, add 1.34 cups of hot water and close the lid."
-    assert "1.34" in bedrock_agent.check_step(shifted, draft, ingredients, tamil)
+    assert bedrock_agent.check_step(shifted, draft, ingredients, tamil) is not None
+    assert "1.34" in bedrock_agent.check_step("Add 1.34 cups of hot water to the rice.", draft, ingredients, tamil)
     right = "Add the rice soaked for 1/2 hour, stir for 2 minutes, then add hot water."
     assert bedrock_agent.check_step(right, draft, ingredients, tamil) is None
 
@@ -288,3 +289,9 @@ def test_spoken_tamil_numbers_count_as_said():
     tamil = "அதற்கு அப்புறமாக இரண்டு ஸ்பூன் தயிர் சேர்த்துவிட்டு ஒரு 5 மினிட்ஸ் விட்டுவிடுங்கள்."
     english = "Add 2 spoons of curd and leave it for 5 minutes."
     assert bedrock_agent.check_step(english, "Leave it for five minutes.", [{"name_en": "curd (yoghurt)"}], tamil) is None
+
+
+def test_names_of_several_words_keep_their_space_on_the_card():
+    found = by_name(fallback.extract(TOMATO_RICE))
+    assert found["garam masala"]["name_ta"] == "கரம் மசாலா"
+    assert found["ginger-garlic paste"]["name_ta"] == "இஞ்சி பூண்டு பேஸ்ட்"

@@ -104,3 +104,118 @@ def test_bedrock_off_never_calls_the_agent():
         raise AssertionError("agent was called")
     recipe = process.make_recipe(TRANSCRIPT, "Test", use_bedrock=False, ask=must_not_run)
     assert recipe["notes"].startswith("Made by the simple fallback extractor")
+
+
+# ---------- Dec 20: Bedrock fully on, with fallback routing ----------
+
+def test_a_verb_the_tamil_says_is_allowed_even_if_translate_missed_it():
+    tamil = "வதக்கிவிட்டு 2 தக்காளியை அரைத்து ஆட் பண்ணிக்கொள்ளுங்கள்."
+    draft = "Saute and grate 2 tomatoes and add the oats."   # Translate's real, wrong English
+    english = "Sauté, then grind 2 tomatoes and add them."
+    assert bedrock_agent.check_step(english, draft, [{"name_en": "tomato"}], tamil) is None
+
+
+def test_a_verb_the_tamil_does_not_say_is_still_rejected():
+    tamil = "அரிசியை சேர்த்து 2 நிமிடம் கிண்டிவிட்டு ஹாட் வாட்டர் ஆட் பண்ணுங்கள்."
+    draft = "Add the rice, stir for 2 minutes and add hot water."
+    english = "Add the rice, fry for 2 minutes and add hot water."
+    assert "fry" in bedrock_agent.check_step(english, draft, [{"name_en": "rice"}, {"name_en": "water"}], tamil)
+
+
+def agent_with_replies(*replies):
+    """An `ask` that gives each reply in turn and remembers the prompts."""
+    prompts, queue = [], list(replies)
+
+    def ask(prompt):
+        prompts.append(prompt)
+        steps = queue.pop(0)
+        return json.dumps({"steps": [{"n": n, "en": s} for n, s in enumerate(steps, 1)]})
+    ask.prompts = prompts
+    return ask
+
+
+GOOD_STEP_2 = "Heat oil, add salt, chilli, onion and tomato, and the tomato chutney is ready."
+
+
+def test_a_rejected_step_is_retried_once_with_the_reason():
+    ask = agent_with_replies(
+        ["For 1 glass of rice, add 1½ glasses of water and salt and boil for 10 to 15 minutes.",
+         "Soak the onion, then add oil, salt, chilli and tomato."],     # invents soaking
+        [GOOD_STEP_2],                                                         # the retry
+    )
+    recipe = process.make_recipe(TRANSCRIPT, use_bedrock=True, ask=ask)
+    assert recipe["steps"][1]["en"] == GOOD_STEP_2
+    assert len(ask.prompts) == 2 and "soak" in ask.prompts[1]
+    assert "rejected" not in recipe["notes"]
+
+
+def test_a_step_that_fails_twice_keeps_the_translate_wording():
+    bad = "Soak the onion, then add oil, salt, chilli and tomato."
+    ask = agent_with_replies(["For 1 glass of rice, add 1½ glasses of water, add salt and boil; the rice is ready in 10 to 15 minutes.", bad], [bad])
+    recipe = process.make_recipe(TRANSCRIPT, use_bedrock=True, ask=ask)
+    assert recipe["steps"][1]["en"] == TRANSLATE_DRAFTS[1]
+    assert "rejected for step 2 (adds 'soak'" in recipe["notes"]
+
+
+def test_a_failed_retry_call_keeps_the_translate_wording():
+    def ask(prompt):
+        if "was not used" in prompt:
+            raise RuntimeError("Bedrock is down")
+        return json.dumps({"steps": [{"n": 1, "en": "For 1 glass of rice, add 1½ glasses of water, add salt and boil; the rice is ready in 10 to 15 minutes."},
+                                     {"n": 2, "en": "Soak the rice and add oil."}]})
+    recipe = process.make_recipe(TRANSCRIPT, use_bedrock=True, ask=ask)
+    assert recipe["steps"][1]["en"] == TRANSLATE_DRAFTS[1]
+    assert recipe["steps"][0]["en"].startswith("For 1 glass")
+
+
+def test_pour_is_not_read_as_soak():
+    # ஊற்றி = pour; ஊற வைத்த = soaked
+    assert not bedrock_agent._tamil_says("எண்ணெய் ஊற்றி", "soak")
+    assert bedrock_agent._tamil_says("ஊற வைத்த அரிசி", "soak")
+
+
+def test_one_empty_ai_step_falls_back_alone():
+    full = "For 1 glass of rice, add 1½ glasses of water, add salt and boil; the rice is ready in 10 to 15 minutes."
+    ask = agent_with_replies([full, ""], [""])
+    recipe = process.make_recipe(TRANSCRIPT, use_bedrock=True, ask=ask)
+    assert recipe["steps"][0]["en"] == full                 # the good AI step is kept
+    assert recipe["steps"][1]["en"] == TRANSLATE_DRAFTS[1]  # the empty one falls back
+    assert "step 2 (gave no English)" in recipe["notes"]
+
+
+def test_an_ingredient_from_the_next_sentence_is_rejected():
+    tamil = "அதோட 3 கட் பண்ணி தக்காளி சேர உப்பு ஆட் பண்ணிவிட்டு எண்ணெய் பிரிகிற அளவுக்கு வதக்கிக்கொள்ளுங்கள்."
+    draft = "Add the 3 slices of panni tomatoes and add salt and sauté until the oil splashes."
+    ingredients = [{"name_en": n} for n in ("tomato", "salt", "oil", "curd (yoghurt)")]
+    moved = "Add three chopped tomatoes, salt, and sauté until oil separates, then add two tablespoons of curd."
+    assert bedrock_agent.check_step(moved, draft, ingredients, tamil) is not None
+    no_number = "Add chopped tomatoes, salt, and sauté until oil separates, then add curd."
+    assert "curd" in bedrock_agent.check_step(no_number, draft, ingredients, tamil)
+    right = "Add three chopped tomatoes and salt, and sauté until the oil separates."
+    assert bedrock_agent.check_step(right, draft, ingredients, tamil) is None
+
+
+def test_a_measure_the_sentence_does_not_say_is_rejected():
+    tamil = "இப்போது 1/2 ஹோர் முன்னாடி ஊற வைத்த அரிசியை இதில் சேர்த்துவிட்டு 2 நிமிடம் நல்லா கிண்டிவிட்டு அதற்கு அப்புறமாக ஹாட் வாட்டர் ஆட் பண்ணிக்கொள்ளுங்கள்."
+    draft = "Now add 1/2 hour of pre-soaked rice and simmer for 2 minutes and add hot water aside."
+    ingredients = [{"name_en": "rice"}, {"name_en": "water"}]
+    wrong = "Now add half a cup of pre-soaked rice, stir well for two minutes, then add hot water."
+    assert "cup" in bedrock_agent.check_step(wrong, draft, ingredients, tamil)
+    right = "Add the rice soaked for half an hour, stir well for two minutes, then add hot water."
+    assert bedrock_agent.check_step(right, draft, ingredients, tamil) is None
+
+
+def test_a_step_that_says_without_when_the_cook_did_not_is_rejected():
+    tamil = "ஆயில்ல பட்டை, சோம்பு, வெங்காயம் போட்டு நல்லா வதக்கிவிட்டு."
+    draft = "Add olive oil, anise, onion and sauté well."
+    ingredients = [{"name_en": n} for n in ("oil", "cinnamon", "fennel seeds", "onion")]
+    wrong = "In a pan without oil, add cinnamon, fennel seeds and onion and sauté well."
+    assert "without" in bedrock_agent.check_step(wrong, draft, ingredients, tamil)
+    right = "In oil, add cinnamon, fennel seeds and onion and sauté well."
+    assert bedrock_agent.check_step(right, draft, ingredients, tamil) is None
+
+
+def test_a_not_the_cook_said_is_allowed():
+    tamil = "எப்படி காலி ஆகும் என்றே தெரியாது."
+    assert bedrock_agent.check_step("You won't know how it empties so fast.",
+                                    "I don't know how to make it empty.", [], tamil) is None

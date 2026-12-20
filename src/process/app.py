@@ -55,32 +55,74 @@ def make_recipe(transcript_ta, title=None, use_bedrock=USE_BEDROCK, ask=None):
 
 
 def apply_bedrock_steps(recipe, ask=None):
-    """Swap in the agent's English steps where they pass the check (in place)."""
+    """Swap in the agent's English steps where they pass the check (in place).
+
+    Fallback routing, step by step:
+      1. The agent rewrites every step.
+      2. Each step is checked (bedrock_agent.check_step). A step that fails
+         goes back to the agent once, with the reason.
+      3. A step that fails again, or any step when Bedrock is down or replies
+         with something unusable, keeps the plain Amazon Translate English.
+    """
     try:
         import bedrock_agent  # loads the Strands SDK only when needed
-        steps_ta = [s["ta"] for s in recipe["steps"]]
-        kwargs = {"ask": ask} if ask else {}
-        english = bedrock_agent.rewrite_steps(steps_ta, recipe["ingredients"], **kwargs)
+    except Exception as error:
+        print(f"Bedrock agent could not load, keeping Amazon Translate steps: {error}")
+        recipe["notes"] = ("The Bedrock agent failed, so the steps use plain Amazon Translate. "
+                           + recipe["notes"])
+        return
+    kwargs = {"ask": ask} if ask else {}
+    steps = recipe["steps"]
+
+    def check(step, en):
+        draft = None if step["en"] == fallback.NO_TRANSLATION else step["en"]
+        return bedrock_agent.check_step(en, draft, recipe["ingredients"], step["ta"])
+
+    # Try 1: every step.
+    try:
+        english = bedrock_agent.rewrite_steps([s["ta"] for s in steps], recipe["ingredients"], **kwargs)
     except Exception as error:
         print(f"Bedrock agent failed, keeping Amazon Translate steps: {type(error).__name__}: {error}")
         recipe["notes"] = ("The Bedrock agent failed, so the steps use plain Amazon Translate. "
                            + recipe["notes"])
         return
-
-    rejected = []
-    for step, en in zip(recipe["steps"], english):
-        draft = None if step["en"] == fallback.NO_TRANSLATION else step["en"]
-        problem = bedrock_agent.check_step(en, draft, recipe["ingredients"], step["ta"])
+    problems = {}
+    accepted = {}
+    for index, (step, en) in enumerate(zip(steps, english)):
+        problem = check(step, en) if en else "gave no English"
         if problem:
-            print(f"Step {step['step']}: kept Translate version; AI step {problem}: {en!r}")
-            rejected.append(f"step {step['step']} ({problem})")
+            problems[index] = problem
         else:
-            step["en"] = en
+            accepted[index] = en
+
+    # Try 2: only the steps that failed, told why.
+    if problems:
+        order = sorted(problems)
+        feedback = [(n, problems[i]) for n, i in enumerate(order, start=1)]
+        try:
+            retry = bedrock_agent.rewrite_steps([steps[i]["ta"] for i in order], recipe["ingredients"],
+                                                feedback=feedback, **kwargs)
+        except Exception as error:
+            print(f"Bedrock retry failed: {type(error).__name__}: {error}")
+            retry = [None] * len(order)
+        for i, en in zip(order, retry):
+            problem = check(steps[i], en) if en else problems[i]
+            if problem:
+                problems[i] = problem
+            else:
+                accepted[i] = en
+                del problems[i]
+
+    for index, en in accepted.items():
+        steps[index]["en"] = en
+    for index, problem in problems.items():
+        print(f"Step {steps[index]['step']}: kept Translate version; AI step {problem}")
     recipe["notes"] = recipe["notes"].replace(
         "Made by the simple fallback extractor (no AI model).",
         "Ingredients and amounts by the rule-based extractor; English steps rewritten by "
         "the Bedrock agent (Amazon Nova Lite) from the cook's own sentences.")
-    if rejected:
+    if problems:
+        rejected = [f"step {steps[i]['step']} ({problems[i]})" for i in sorted(problems)]
         recipe["notes"] += (" The AI wording was rejected for " + "; ".join(rejected)
                             + ", so the plain Amazon Translate wording is shown there.")
 
