@@ -1,33 +1,260 @@
 {
-  "_about": "Common home-cooking ingredient words, so the fallback extractor can spot ingredients said WITHOUT an amount (\"add salt\"). Matched at the start of a spoken word, so அரிசி also matches அரிசிக்கு. Add words freely.",
+  "_about": "Common home-cooking ingredient words, so the fallback extractor can spot ingredients said WITHOUT an amount (\"add salt\"). Matched at the start of a spoken word, so அரிசி also matches அரிசிக்கு; the longest match wins, so மல்லித்தூள் is coriander powder, not coriander. A name of two or three words (\"கரம் மசாலா\") is joined into one word before matching. Add words freely.",
   "ingredients": [
-    {"words": ["அரிசி"], "name_en": "rice"},
-    {"words": ["தண்ணீர்", "தண்ணிர்", "தண்ணி"], "name_en": "water"},
-    {"words": ["உப்பு"], "name_en": "salt"},
-    {"words": ["எண்ணெய்", "எண்ணை"], "name_en": "oil"},
-    {"words": ["நெய்"], "name_en": "ghee"},
-    {"words": ["மிளகாய்"], "name_en": "chilli"},
-    {"words": ["வெங்காயம்"], "name_en": "onion"},
-    {"words": ["தக்காளி"], "name_en": "tomato"},
-    {"words": ["பருப்பு"], "name_en": "lentils (dal)"},
-    {"words": ["கடுகு"], "name_en": "mustard seeds"},
-    {"words": ["சீரகம்"], "name_en": "cumin"},
-    {"words": ["மஞ்சள்"], "name_en": "turmeric"},
-    {"words": ["கறிவேப்பிலை"], "name_en": "curry leaves"},
-    {"words": ["கொத்தமல்லி"], "name_en": "coriander"},
-    {"words": ["இஞ்சி"], "name_en": "ginger"},
-    {"words": ["பூண்டு"], "name_en": "garlic"},
-    {"words": ["புளி"], "name_en": "tamarind"},
-    {"words": ["தேங்காய்"], "name_en": "coconut"},
-    {"words": ["பால்"], "name_en": "milk"},
-    {"words": ["தயிர்"], "name_en": "curd (yoghurt)"},
-    {"words": ["சர்க்கரை", "சீனி"], "name_en": "sugar"},
-    {"words": ["வெல்லம்"], "name_en": "jaggery"},
-    {"words": ["மாவு"], "name_en": "flour"},
-    {"words": ["ரவை"], "name_en": "semolina (rava)"},
-    {"words": ["முந்திரி"], "name_en": "cashews"},
-    {"words": ["ஏலக்காய்"], "name_en": "cardamom"},
-    {"words": ["உளுந்து", "உளுத்தம்"], "name_en": "urad dal"},
-    {"words": ["மிளகு"], "name_en": "black pepper"}
+    {
+      "words": [
+        "அரிசி"
+      ],
+      "name_en": "rice"
+    },
+    {
+      "words": [
+        "தண்ணீர்",
+        "தண்ணிர்",
+        "தண்ணி",
+        "வாட்டர்",
+        "ஹாட் வாட்டர்"
+      ],
+      "name_en": "water"
+    },
+    {
+      "words": [
+        "உப்பு"
+      ],
+      "name_en": "salt"
+    },
+    {
+      "words": [
+        "எண்ணெய்",
+        "எண்ணை"
+      ],
+      "name_en": "oil"
+    },
+    {
+      "words": [
+        "நெய்"
+      ],
+      "name_en": "ghee"
+    },
+    {
+      "words": [
+        "மிளகாய்"
+      ],
+      "name_en": "chilli"
+    },
+    {
+      "words": [
+        "வெங்காயம்"
+      ],
+      "name_en": "onion"
+    },
+    {
+      "words": [
+        "தக்காளி"
+      ],
+      "name_en": "tomato"
+    },
+    {
+      "words": [
+        "பருப்பு"
+      ],
+      "name_en": "lentils (dal)"
+    },
+    {
+      "words": [
+        "கடுகு"
+      ],
+      "name_en": "mustard seeds"
+    },
+    {
+      "words": [
+        "சீரகம்"
+      ],
+      "name_en": "cumin"
+    },
+    {
+      "words": [
+        "மஞ்சள்"
+      ],
+      "name_en": "turmeric"
+    },
+    {
+      "words": [
+        "கறிவேப்பிலை"
+      ],
+      "name_en": "curry leaves"
+    },
+    {
+      "words": [
+        "கொத்தமல்லி",
+        "மல்லி"
+      ],
+      "name_en": "coriander leaves"
+    },
+    {
+      "words": [
+        "இஞ்சி"
+      ],
+      "name_en": "ginger"
+    },
+    {
+      "words": [
+        "பூண்டு"
+      ],
+      "name_en": "garlic"
+    },
+    {
+      "words": [
+        "புளி"
+      ],
+      "name_en": "tamarind"
+    },
+    {
+      "words": [
+        "தேங்காய்"
+      ],
+      "name_en": "coconut"
+    },
+    {
+      "words": [
+        "பால்"
+      ],
+      "name_en": "milk"
+    },
+    {
+      "words": [
+        "தயிர்"
+      ],
+      "name_en": "curd (yoghurt)"
+    },
+    {
+      "words": [
+        "சர்க்கரை",
+        "சீனி"
+      ],
+      "name_en": "sugar"
+    },
+    {
+      "words": [
+        "வெல்லம்"
+      ],
+      "name_en": "jaggery"
+    },
+    {
+      "words": [
+        "மாவு"
+      ],
+      "name_en": "flour"
+    },
+    {
+      "words": [
+        "ரவை"
+      ],
+      "name_en": "semolina (rava)"
+    },
+    {
+      "words": [
+        "முந்திரி"
+      ],
+      "name_en": "cashews"
+    },
+    {
+      "words": [
+        "ஏலக்காய்"
+      ],
+      "name_en": "cardamom"
+    },
+    {
+      "words": [
+        "உளுந்து",
+        "உளுத்தம்"
+      ],
+      "name_en": "urad dal"
+    },
+    {
+      "words": [
+        "மிளகு"
+      ],
+      "name_en": "black pepper"
+    },
+    {
+      "words": [
+        "பச்சை மிளகாய்"
+      ],
+      "name_en": "green chilli"
+    },
+    {
+      "words": [
+        "மிளகாய்த்தூள்",
+        "மிளகாய் தூள்",
+        "மிளகாய்தூள்"
+      ],
+      "name_en": "chilli powder"
+    },
+    {
+      "words": [
+        "மல்லித்தூள்",
+        "மல்லி தூள்",
+        "மல்லிதூள்",
+        "தனியா தூள்"
+      ],
+      "name_en": "coriander powder"
+    },
+    {
+      "words": [
+        "மல்லிகை"
+      ],
+      "name_en": "jasmine flowers"
+    },
+    {
+      "words": [
+        "மஞ்சள் தூள்",
+        "மஞ்சள்தூள்"
+      ],
+      "name_en": "turmeric powder"
+    },
+    {
+      "words": [
+        "இஞ்சி பூண்டு பேஸ்ட்",
+        "இஞ்சி பூண்டு விழுது"
+      ],
+      "name_en": "ginger-garlic paste"
+    },
+    {
+      "words": [
+        "கரம் மசாலா"
+      ],
+      "name_en": "garam masala"
+    },
+    {
+      "words": [
+        "புதினா"
+      ],
+      "name_en": "mint"
+    },
+    {
+      "words": [
+        "பட்டை"
+      ],
+      "name_en": "cinnamon"
+    },
+    {
+      "words": [
+        "சோம்பு"
+      ],
+      "name_en": "fennel seeds"
+    },
+    {
+      "words": [
+        "கிராம்பு"
+      ],
+      "name_en": "cloves"
+    },
+    {
+      "words": [
+        "பிரியாணி இலை"
+      ],
+      "name_en": "bay leaf"
+    }
   ]
 }

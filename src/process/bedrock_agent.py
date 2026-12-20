@@ -34,8 +34,15 @@ Reply with ONLY one JSON object, no other text."""
 RISKY_ACTIONS = ("soak", "drain", "rinse", "wash", "strain", "grind", "blend", "marinate",
                  "ferment", "knead", "bake", "roast", "fry", "peel", "chop", "grate", "cover")
 
+# Dish words the agent must not swap in: "தக்காளி சாதம்" is tomato RICE, and
+# once came back as "tomato curry". If the English step uses one of these and
+# the Amazon Translate version doesn't, the step is rejected.
+DISH_WORDS = ("curry", "gravy", "soup", "sambar", "rasam", "kurma", "biryani",
+              "pulao", "porridge", "stew", "chutney", "salad")
+
 # Words in ingredient names too general to tell ingredients apart.
-_GENERIC_NAME_WORDS = {"seeds", "leaves", "black", "curry", "dal", "rava", "urad", "yoghurt"}
+_GENERIC_NAME_WORDS = {"seeds", "leaves", "leaf", "black", "curry", "dal", "rava", "urad",
+                       "yoghurt", "powder", "paste", "green", "flowers"}
 
 
 def _parse_json(text):
@@ -56,7 +63,29 @@ def _mentions(text, word):
     return re.search(r"\b" + re.escape(word), text.lower()) is not None
 
 
-def check_step(english, translate_draft, recipe_ingredients):
+_NUMBER = re.compile(r"\d+(?:\.\d+)?(?:/\d+)?")
+
+
+def _number_values(text):
+    """'1.34 cups', '1/2 hour' -> {1.34, 0.5}. Digits only."""
+    values = set()
+    for match in _NUMBER.findall(text or ""):
+        top, _, bottom = match.partition("/")
+        values.add(round(float(top) / float(bottom), 3) if bottom and float(bottom) else float(top))
+    return values
+
+
+def _spoken_numbers(tamil):
+    """Numbers in the cook's sentence, written ("2") or spoken ("இரண்டு")."""
+    values = _number_values(tamil)
+    for word in measures.tokenize(tamil or ""):
+        value = measures.number_value(word)
+        if value is not None:
+            values.add(round(float(value), 3))
+    return values
+
+
+def check_step(english, translate_draft, recipe_ingredients, tamil=None):
     """Return None if the English step is safe, else the reason it isn't."""
     allowed = set()
     for ingredient in recipe_ingredients:
@@ -65,11 +94,24 @@ def check_step(english, translate_draft, recipe_ingredients):
         for word in _name_words(entry["name_en"]) - allowed:
             if _mentions(english, word):
                 return f"mentions '{word}', which the cook didn't say"
+    # Every number must come from this sentence. Once the agent wrote the
+    # NEXT sentence's "1.34 cups" into the step before it.
+    if tamil is not None:
+        allowed_numbers = _spoken_numbers(tamil) | _number_values(translate_draft)
+        for value in _number_values(english) - allowed_numbers:
+            return f"says '{value:g}', a number not in the cook's sentence"
     if translate_draft is None:   # no independent translation to compare with
         return None
     for action in RISKY_ACTIONS:
         if _mentions(english, action) and not _mentions(translate_draft, action):
             return f"adds '{action}', which isn't in the cook's sentence"
+    for dish in DISH_WORDS:
+        if _mentions(english, dish) and not _mentions(translate_draft, dish):
+            return f"calls it '{dish}', which isn't in the cook's sentence"
+    # It must also keep the ingredients the sentence names (e.g. the rice).
+    for word in sorted(allowed):
+        if _mentions(translate_draft, word) and not _mentions(english, word):
+            return f"leaves out '{word}', which the cook said"
     return None
 
 

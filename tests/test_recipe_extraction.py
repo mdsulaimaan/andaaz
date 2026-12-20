@@ -214,3 +214,77 @@ def test_floats_become_decimal_for_dynamodb():
 def test_bedrock_reply_json_is_found_inside_fences():
     reply = 'Here you go:\n```json\n{"title": "Tomato chutney", "ingredients": []}\n```'
     assert bedrock_agent._parse_json(reply)["title"] == "Tomato chutney"
+
+
+# ---------- Dec 20: a tomato rice video (மல்லி read as jasmine, and more) ----------
+
+# Part of the real transcript of a YouTube tomato rice recipe.
+TOMATO_RICE = (
+    "ஆயில்‌ல பட்டை, சோம்பு, வெங்காயம் போட்டு நல்லா வதக்கிவிட்டு இதோட இரண்டு பச்சை மிளகாய், "
+    "ஒரு கைப்பிடி மல்லி புதினா சேர்த்து வதக்கிவிட்டு, இதோட ஒரு ஸ்பூன் இஞ்சி பூண்டு பேஸ்ட் "
+    "சேர்த்து வதக்கிவிட்டு, ஒரு ஸ்பூன் மிளகாய்த்தூள், ஒரு ஸ்பூன் கரம் மசாலா, ஒரு ஸ்பூன் "
+    "மல்லி தூள் சேர்த்து. ஒரு கப் அரிசிக்கு 1.34 கப் ஹாட் வாட்டர் ஆட் பண்ணிவிட்டு குளோஸ் பண்ணி."
+)
+
+
+def test_malli_is_coriander_in_a_recipe_not_jasmine():
+    found = by_name(fallback.extract(TOMATO_RICE))
+    assert "jasmine flowers" not in found
+    assert found["coriander leaves"]["amount_said"] == "ஒரு கைப்பிடி"
+    assert found["coriander powder"]["amount_said"] == "ஒரு ஸ்பூன்"
+
+
+def test_jasmine_is_still_jasmine():
+    assert measures.find_ingredient("மல்லிகை")[1]["name_en"] == "jasmine flowers"
+
+
+def test_a_handful_after_the_chillies_belongs_to_the_next_ingredient():
+    found = by_name(fallback.extract(TOMATO_RICE))
+    assert found["green chilli"]["amount_said"] is None        # "இரண்டு" has no measure word
+    assert found["chilli powder"]["amount_said"] == "ஒரு ஸ்பூன்"
+    assert "chilli" not in found
+
+
+def test_names_of_several_words_are_read_as_one_ingredient():
+    found = by_name(fallback.extract(TOMATO_RICE))
+    for name in ("ginger-garlic paste", "garam masala", "mint", "cinnamon", "fennel seeds"):
+        assert name in found
+    assert "ginger" not in found and "garlic" not in found
+
+
+def test_hot_water_gets_its_own_amount_not_the_rice():
+    found = by_name(fallback.extract(TOMATO_RICE))
+    assert found["rice"]["amount_said"] == "ஒரு கப்"
+    assert found["rice"]["check_with_cook"] is None
+    assert found["water"]["metric_estimate"] == "268 ml"
+
+
+def test_agent_step_that_turns_rice_into_curry_is_rejected():
+    draft = "It is enough to make a tomato rice and eat it hot and tasty."
+    ingredients = [{"name_en": "tomato"}, {"name_en": "rice"}]
+    problem = bedrock_agent.check_step("A tasty tomato curry is enough.", draft, ingredients)
+    assert "curry" in problem
+    assert bedrock_agent.check_step("A hot, tasty tomato rice is enough.", draft, ingredients) is None
+
+
+def test_agent_step_that_leaves_out_an_ingredient_is_rejected():
+    draft = "Add the soaked rice and stir for 2 minutes."
+    problem = bedrock_agent.check_step("Add it and stir for 2 minutes.", draft, [{"name_en": "rice"}])
+    assert "rice" in problem
+
+
+def test_agent_step_with_a_number_from_another_sentence_is_rejected():
+    tamil = ("இப்போது 1/2 ஹோர் முன்னாடி ஊற வைத்த அரிசியை இதில் சேர்த்துவிட்டு 2 நிமிடம் "
+             "நல்லா கிண்டிவிட்டு அதற்கு அப்புறமாக ஹாட் வாட்டர் ஆட் பண்ணிக்கொள்ளுங்கள்.")
+    draft = "Now add the rice soaked 1/2 hour before, stir for 2 minutes and add hot water."
+    ingredients = [{"name_en": "rice"}, {"name_en": "water"}]
+    shifted = "For one cup of rice, add 1.34 cups of hot water and close the lid."
+    assert "1.34" in bedrock_agent.check_step(shifted, draft, ingredients, tamil)
+    right = "Add the rice soaked for 1/2 hour, stir for 2 minutes, then add hot water."
+    assert bedrock_agent.check_step(right, draft, ingredients, tamil) is None
+
+
+def test_spoken_tamil_numbers_count_as_said():
+    tamil = "அதற்கு அப்புறமாக இரண்டு ஸ்பூன் தயிர் சேர்த்துவிட்டு ஒரு 5 மினிட்ஸ் விட்டுவிடுங்கள்."
+    english = "Add 2 spoons of curd and leave it for 5 minutes."
+    assert bedrock_agent.check_step(english, "Leave it for five minutes.", [{"name_en": "curd (yoghurt)"}], tamil) is None

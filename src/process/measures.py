@@ -34,10 +34,21 @@ def load_ingredients():
     return json.loads((DATA_DIR / "ingredients.json").read_text(encoding="utf-8"))["ingredients"]
 
 
+@lru_cache(maxsize=None)
+def _ingredient_phrases():
+    """Ingredient names said as several words ("கரம் மசாலா"), longest first."""
+    phrases = {w for entry in load_ingredients() for w in entry["words"] if " " in w}
+    return sorted(phrases, key=len, reverse=True)
+
+
 def tokenize(text):
-    """Split Tamil text into words, with the punctuation stripped off."""
+    """Split Tamil text into words, with the punctuation stripped off.
+    Measures and ingredient names of several words become one word first,
+    so "ஒரு ஸ்பூன் கரம் மசாலா" reads as amount + one ingredient."""
     for two_words, one_word in TWO_WORD_UNITS.items():
         text = text.replace(two_words, one_word)
+    for phrase in _ingredient_phrases():
+        text = text.replace(phrase, phrase.replace(" ", ""))
     words = (w.strip(_EDGE_PUNCTUATION) for w in text.split())
     return [w for w in words if w]
 
@@ -83,6 +94,7 @@ def find_ingredient(word):
     best_word, best_entry = None, None
     for entry in load_ingredients():
         for w in entry["words"]:
+            w = w.replace(" ", "")   # several-word names were joined by tokenize()
             if word.startswith(w) and (best_word is None or len(w) > len(best_word)):
                 best_word, best_entry = w, entry
     return best_word, best_entry

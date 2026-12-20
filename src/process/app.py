@@ -70,7 +70,7 @@ def apply_bedrock_steps(recipe, ask=None):
     rejected = []
     for step, en in zip(recipe["steps"], english):
         draft = None if step["en"] == fallback.NO_TRANSLATION else step["en"]
-        problem = bedrock_agent.check_step(en, draft, recipe["ingredients"])
+        problem = bedrock_agent.check_step(en, draft, recipe["ingredients"], step["ta"])
         if problem:
             print(f"Step {step['step']}: kept Translate version; AI step {problem}: {en!r}")
             rejected.append(f"step {step['step']} ({problem})")

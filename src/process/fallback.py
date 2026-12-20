@@ -79,14 +79,22 @@ def _read_number(words, i):
     return value, j - i, repeated
 
 
-def _ingredient_near(words, before, after):
+def _ingredient_near(words, before, after, taken=()):
     """Which ingredient does an amount belong to? Prefer a known ingredient
-    word right after it, then right before it, then any word after it."""
-    for index in (after, before):
-        if 0 <= index < len(words):
-            tamil, entry = measures.find_ingredient(words[index])
-            if entry:
-                return tamil, entry["name_en"], True
+    word right after it ("ஒரு ஸ்பூன் உப்பு"), then right before it
+    ("அரிசி ஒரு கப்"), then any word after it.
+
+    The word before is skipped when that ingredient already has its amount:
+    in "இரண்டு பச்சை மிளகாய், ஒரு கைப்பிடி மல்லி" the handful is the
+    coriander's, not the chilli's."""
+    if 0 <= after < len(words):
+        tamil, entry = measures.find_ingredient(words[after])
+        if entry:
+            return tamil, entry["name_en"], True
+    if 0 <= before < len(words):
+        tamil, entry = measures.find_ingredient(words[before])
+        if entry and tamil not in taken:
+            return tamil, entry["name_en"], True
     if 0 <= after < len(words):
         word = words[after]
         if measures.number_value(word) is None and not measures.find_unit(word):
@@ -115,7 +123,8 @@ def find_ingredients(transcript):
                 i = after
                 continue
 
-            name_ta, name_en, known = _ingredient_near(words, i - 1, after)
+            taken = {name for name, item in found.items() if item["amount_said"]}
+            name_ta, name_en, known = _ingredient_near(words, i - 1, after, taken)
             said = f"{pending_said} {said}".strip()
             pending_said = ""
             if name_ta is None:
