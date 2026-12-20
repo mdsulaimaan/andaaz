@@ -86,6 +86,7 @@ The one miss was "kaal kilo", a quarter kilo (250 g), which came out as 15 kg. I
 
 ## What's next
 
+* Turn on the Bedrock agent fully, so the recipe card reads more naturally.
 * Let the family measure their own glass, ladle and spoon once, so every "about 200 ml" becomes their real kitchen measure instead of a starting guess.
 * Let the cook answer the "check with the cook" questions with a second voice note, and update the recipe on its own.
 * Add Hindi and other Indian languages that Transcribe supports, so more families can save their festive recipes.
