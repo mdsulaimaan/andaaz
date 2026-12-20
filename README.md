@@ -2,6 +2,8 @@
 
 Live: https://main.d1t6nwurdx18g7.amplifyapp.com
 
+Demo video: https://www.youtube.com/watch?v=2uy0ndz3rRQ
+
 கை அளவு · measured by hand
 
 Andaaz is the Hindi word for a cook's by-feel estimate; கை அளவு (kai alavu) is the Tamil way of saying the same thing.
